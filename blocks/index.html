@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方塊樂園</title>
+<meta name="claude:search" content="方塊樂園是一款本機多人網頁桌遊，玩家輪流把多格方塊板塊拼進自己的 4×4 區塊板，蓋住小推車、水泥車、怪手、施工人員等施工圖示就能拿到新板塊或擴建區塊。深灰色畫面上同時顯示每位玩家的米色格子公園，中間是共用的板塊供應區，下方是輪到的玩家手上的板塊；板塊用純色方塊表示並標示分數。屬於多格骨牌（polyomino）拼放類遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2b2d31;--seat:#36393f;--seat2:#42464d;--paper:#efe8d4;--line:#cfc6a8;--ink:#eceef1;--mute:#a7acb4;--dark:#1d1f23;
+ --S:#5db04e;--M:#3c86cf;--L:#e2702c;--acc:#c77dff;--gold:#ffd23f;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh;overflow-x:clip;padding-bottom:160px}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:40px;padding:6px 14px;background:var(--seat2);color:var(--ink);font-weight:700}
+button:hover{background:#50555d}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,.pick:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
+#status{flex:1 1 320px;text-align:center;font-size:17px;font-weight:700}
+#status b{color:var(--gold)}
+#table{display:grid;gap:16px;padding:0 20px 20px;max-width:1700px;margin:auto;grid-template-columns:minmax(0,1fr) minmax(0,330px) minmax(0,1fr);grid-template-rows:min-content 1fr;align-items:start}
+#mid{grid-column:2;grid-row:1 / span 2}
+.seat[data-i="0"]{grid-column:1;grid-row:1}.seat[data-i="1"]{grid-column:3;grid-row:1}
+.seat[data-i="2"]{grid-column:1;grid-row:2}.seat[data-i="3"]{grid-column:3;grid-row:2}
+@media(max-width:1000px){#table{grid-template-columns:minmax(0,1fr)}#mid,.seat[data-i]{grid-column:1;grid-row:auto}#mid{order:9}}
+.seat{background:var(--seat);border-radius:14px;padding:12px;border:3px solid transparent}
+.seat.cur{border-color:var(--acc);background:#3c3946}
+.seat .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;color:#fff;flex:none}
+.seat .nm{font-weight:700;font-size:16px}
+.seat small{display:block;color:var(--mute);font-size:13px}
+.seat .sc{margin-left:auto;font-size:30px;font-weight:900}
+.tag{display:inline-block;background:var(--acc);color:#1d1030;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
+.parkBox{display:flex;justify-content:center;padding:6px 0;overflow:hidden}
+.park{position:relative;flex:none}
+.panel{background:var(--seat);border-radius:14px;padding:12px 14px}
+.panel h2{font-size:15px;margin:0 0 8px}
+.panel+.panel{margin-top:12px}
+.cat{margin-bottom:10px}
+.cat h3{font-size:13px;margin:0 0 6px;color:var(--mute);font-weight:700;display:flex;align-items:center;gap:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.pick{background:rgba(255,255,255,.05);border:2px solid transparent;border-radius:8px;padding:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:52px;min-height:44px;color:inherit;font-size:12px;font-weight:400}
+.pick.on{border-color:var(--gold);background:rgba(255,210,63,.18);cursor:pointer;animation:pulse 1.2s infinite}
+.pick.sel{border-color:var(--gold);background:rgba(255,210,63,.25)}
+.pick.empty{opacity:.3}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,210,63,.3)}}
+@media(prefers-reduced-motion:reduce){.pick.on{animation:none}}
+.mini{display:grid;gap:1px}
+.mini i{width:10px;height:10px;border-radius:2px}
+.tok{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--dark);font-weight:900;font-size:13px;border:2px solid #b38f12}
+.tok.gone{opacity:.18}
+.inv{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:flex-end;margin-top:8px;padding-top:10px;border-top:1px solid #4a4e56;min-height:44px}
+.inv .none{color:var(--mute);font-size:13px}
+.pt{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute)}
+.pc{position:relative;display:grid;place-items:center}
+.pc .mini i{width:12px;height:12px}
+.pc b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+.mb{display:grid;grid-template-columns:repeat(4,15px);background:var(--paper);padding:1px;border-radius:3px}
+.mb i{width:15px;height:15px;border:1px solid var(--line);display:grid;place-items:center}
+.mb svg{display:block}
+.board{position:absolute;background:var(--paper);border-radius:5px;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.board.done{box-shadow:0 0 0 3px var(--gold),0 3px 8px rgba(0,0,0,.4)}
+.board .st{position:absolute;right:-10px;top:-10px;z-index:5}
+.slot{position:absolute;border:3px dashed var(--gold);border-radius:5px;background:rgba(255,210,63,.12);cursor:pointer;display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:26px}
+.slot:hover{background:rgba(255,210,63,.3)}
+.cell{position:absolute;width:var(--c);height:var(--c);display:grid;place-items:center;border:1px solid var(--line);user-select:none}
+.cell.p{color:#fff;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.seat.cur .cell{cursor:pointer}
+.cell.g-ok{background:rgba(93,176,78,.6)!important;outline:2px solid #2f7d22;z-index:3}
+.cell.g-bad{background:rgba(229,72,77,.55)!important;outline:2px solid var(--bad);z-index:3}
+.cell svg{display:block;pointer-events:none}
+.cell.g-pend{outline-width:3px;z-index:4}
+.cell.g-ok.g-pend{background:rgba(93,176,78,.85)!important}
+button.primary{background:var(--acc);color:#1d1030}
+button.primary:hover{background:#d69bff}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:13px;align-items:center}
+#log{max-height:180px;overflow:auto;font-size:13px;color:var(--mute);margin:0;padding-left:18px}
+#dock{position:fixed;left:0;right:0;bottom:0;background:#1f2124;border-top:1px solid #44474e;padding:10px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;z-index:20}
+#dock .who{display:flex;align-items:center;gap:8px;font-weight:700}
+#bigSel{display:flex;align-items:center;justify-content:center;min-width:90px;min-height:80px;background:var(--seat);border-radius:10px;padding:6px}
+#bigSel .mini i{width:16px;height:16px}
+#hand{display:flex;gap:8px;overflow-x:auto;max-width:min(820px,100%);padding:2px}
+#hand .pick{background:var(--seat2);min-width:62px;min-height:72px;cursor:pointer;flex:none}
+#tools{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){
+ #dock{gap:6px;padding:6px 8px;flex-wrap:wrap}
+ #dock .who #handTitle,#bigSel{display:none}
+ #dock .who .av{width:32px;height:32px;font-size:15px}
+ #hand{flex:1 1 0;max-width:none}
+ #hand .pick{min-width:48px;min-height:52px}
+ #tools{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #tools button{padding:4px 6px;font-size:13px;min-height:40px}
+ #btnSkip{grid-column:1 / -1}
+}
+.pl{display:flex;align-items:center;gap:8px;padding:8px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.pl .sc{margin-left:auto;font-size:22px;font-weight:900}
+.pl small{display:block;color:var(--mute);font-size:12px}
+dialog{border:0;border-radius:14px;padding:22px;max-width:520px;width:calc(100% - 32px);background:var(--seat);color:var(--ink)}
+dialog.wide{max-width:760px}
+#poolList{gap:10px}#poolList .pick{padding:6px}
+.pick.wide{flex-direction:row;gap:10px;padding:8px 10px;font-size:13px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin-top:0;font-size:26px}
+dialog input,dialog select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid #5a5e66;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.names{display:grid;gap:8px;margin:12px 0}
+.nrow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+.tag.ai{background:#5a6170;color:#fff}
+.tag.me{background:#2f7d22;color:#fff}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.modes button{min-height:44px}
+.sub{color:var(--mute);font-size:14px;margin:14px 0 0}
+dialog label{display:block;margin:10px 0}
+.code{font-size:18px;margin:6px 0 10px}
+.code b{font-size:34px;letter-spacing:6px;margin-left:8px;color:var(--acc)}
+.invite{display:flex;gap:8px;margin-bottom:6px}
+.invite input{flex:1;min-width:0;font-size:13px}
+.seats{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.seats li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.seats li .k{margin-left:auto;color:var(--mute);font-size:13px}
+.netmsg{color:var(--mute);min-height:1.3em;font-size:14px}
+.netmsg.err{color:var(--bad)}
+#netBar{position:fixed;top:0;left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;padding:6px 14px;border-radius:0 0 10px 10px;z-index:30;font-size:14px}
+.rules li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<header>
+ <h1>方塊樂園</h1>
+ <div id="status">按「新遊戲」開始</div>
+ <button id="btnRules">規則</button>
+ <button id="btnNew">新遊戲</button>
+</header>
+<main id="table">
+ <div id="mid">
+  <section class="panel"><h2>板塊供應區</h2><div id="supply"></div></section>
+  <section class="panel"><h2>完成獎勵（雕像）</h2><div class="row" id="statues"></div></section>
+  <section class="panel"><h2>圖示</h2><div class="legend" id="legend"></div></section>
+  <section class="panel"><h2>紀錄</h2><ol id="log" reversed></ol></section>
+ </div>
+</main>
+<footer id="dock">
+ <div class="who"><span class="av" id="dockAv"></span><span id="handTitle">手上的板塊</span></div>
+ <div id="bigSel"></div>
+ <div id="hand"></div>
+ <div id="tools">
+  <button id="btnOk" class="primary">確定放置</button>
+  <button id="btnCancel">取消</button>
+  <button id="btnRot">旋轉</button>
+  <button id="btnFlip">翻面</button>
+  <button id="btnSkip">跳過回合（拿 1 個小型板塊）</button>
+ </div>
+</footer>
+
+<dialog id="dlgSetup">
+ <h2>新遊戲</h2>
+ <div class="modes">
+  <button id="btnHost" class="primary">開房間（不同裝置一起玩）</button>
+  <button id="btnJoinOpen">加入房間</button>
+ </div>
+ <p class="sub">或在這台裝置上輪流玩：</p>
+ <label>玩家人數 <select id="nPlayers"><option>2</option><option>3</option><option selected>4</option></select></label>
+ <div class="names" id="names"></div>
+ <button id="btnStart">開始</button>
+</dialog>
+
+<dialog id="dlgJoin">
+ <h2>加入房間</h2>
+ <label>你的名字 <input id="joinName" maxlength="12" placeholder="例如：小明"></label>
+ <label>房號 <input id="joinCode" maxlength="6" placeholder="房主給你的 4 個字" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px"></label>
+ <p class="netmsg" id="joinMsg"></p>
+ <div class="modes"><button id="btnJoin" class="primary">加入</button><button id="btnJoinBack">返回</button></div>
+</dialog>
+
+<dialog id="dlgLobby">
+ <h2>等待室</h2>
+ <div class="code">房號 <b id="lobbyCode">----</b></div>
+ <div class="invite" id="lobbyInvite">
+  <input id="lobbyLink" readonly aria-label="邀請連結">
+  <button id="btnCopy">複製邀請連結</button>
+ </div>
+ <label id="lobbyNameRow">你的名字 <input id="hostName" maxlength="12"></label>
+ <label id="lobbyNRow">玩家人數 <select id="lobbyN"><option>2</option><option>3</option><option selected>4</option></select></label>
+ <ul class="seats" id="lobbySeats"></ul>
+ <p class="netmsg" id="lobbyMsg"></p>
+ <div class="modes"><button id="btnLobbyStart" class="primary">開始遊戲</button><button id="btnLobbyLeave">離開房間</button></div>
+</dialog>
+
+<div id="netBar" hidden></div>
+
+<dialog id="dlgRules">
+ <h2>規則</h2>
+ <ol class="rules">
+  <li><b>設置</b>：每人隨機拿 1 塊初始板塊。12 塊公用板塊放成一堆，全部公開，點「公用板塊」可以看全部。小型板塊：1 格、2 格全部使用，兩種 3 格每人各 4 個。低等級板塊每種一疊：2 人用 6、4、2 分，3 人用 6～2 分，4 人用 7～1 分。高等級板塊全部使用。雕像：2 人用 2、4…16，3 人用 3～14，4 人用 1～16。</li>
+  <li><b>起始板塊</b>：第 1 位 1 格、第 2 位 2 格、第 3 位 2 格（3 人局改拿直 3 格）、第 4 位直 3 格。</li>
+  <li><b>A. 放 1 塊板塊</b>：先點格子預覽，可旋轉、翻面或移動位置，確定後按「確定放置」；不能重疊、不能超出區塊板（可跨相鄰的區塊板）、不能蓋坑洞；第一塊以後必須邊對邊貼著已放的板塊。手上沒板塊或放不下時，跳過回合並免費拿 1 個小型板塊。</li>
+  <li><b>B. 結算圖示</b>：小推車→小型；水泥車→低等級或小型；怪手→高等級、低等級或小型；施工人員→從剩下的公用板塊任選 1 塊，貼著既有區塊板放（不能放在初始板塊下方，最多 4 塊）。</li>
+  <li><b>C. 放雕像</b>：區塊板除了坑洞以外都填滿時，拿目前最高分的雕像放在坑洞上。</li>
+  <li><b>結束</b>：有人填滿 4 塊區塊板後，其他玩家各再玩 1 回合。分數＝低等級＋高等級＋雕像，小型不計分；平手比手上剩下板塊的分數。</li>
+ </ol>
+ <button id="btnCloseRules">知道了</button>
+</dialog>
+
+<dialog id="dlgPool" class="wide">
+ <h2>公用板塊</h2>
+ <p id="poolHint"></p>
+ <div class="row" id="poolList"></div>
+ <p><button id="btnClosePool">關閉</button></p>
+</dialog>
+
+<dialog id="dlgEnd">
+ <h2>遊戲結束</h2>
+ <div id="endBody"></div>
+ <button id="btnAgain">再玩一局</button>
+</dialog>
+
+<script>
+{
+// ====== 可調整的設定 ======
+const CONFIG = {
+  maxBoards: 4,
+  // 地圖板塊（玩家設計）：推=小推車、水=水泥車、怪=怪手、工=施工人員、坑=坑洞、□=空格，每列用 / 分隔
+  startBoards: [
+    '水□□推 / □坑推□ / 推□□工 / □□水□',
+    '工□水□ / □推坑□ / □□推□ / 水□□推',
+    '□□推□ / 水□□推 / □工坑□ / 推□□水',
+    '推□□水 / □推□□ / 工坑推□ / □水□□',
+  ],
+  sharedBoards: [
+    '□推□水 / 工□水□ / □□□推 / □怪□坑',
+    '□□水坑 / 工□□推 / □怪□□ / 水□□推',
+    '推□□水 / 坑怪□□ / □□□推 / 水□工□',
+    '□水□推 / □□工□ / 水□□推 / 坑□怪□',
+    '□水□推 / 推□工坑 / □□□水 / 怪□□□',
+    '水□□推 / □□怪□ / 工□□□ / □水坑推',
+    '□推坑水 / 推□□□ / □□怪□ / 水□□工',
+    '水坑□推 / □工□□ / 推□□□ / □水□怪',
+    '□怪□工 / □□推□ / □推□坑 / 水□□水',
+    '怪□□工 / □□水□ / □水□□ / 推坑推□',
+    '推□怪□ / □□□水 / 坑工□□ / 推□□水',
+    '坑工□怪 / 推□□□ / □□推□ / 水□□水',
+  ],
+  // 依人數使用的雕像（高分在前）
+  statuesByN: {
+    2: [16,14,12,10,8,6,4,2],
+    3: [14,13,12,11,10,9,8,7,6,5,4,3],
+    4: [16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1],
+  },
+  // 依人數使用的低等級板塊分數（每種形狀一疊，高分在上）
+  mediumByN: { 2: [6,4,2], 3: [6,5,4,3,2], 4: [7,6,5,4,3,2,1] },
+  // 3 格小型板塊每人幾個（直 3 格、L 型 3 格各自計算）
+  small3PerPlayer: 4,
+  // 起始手上的板塊（依座位順序）
+  startHand: n => ['S1', 'S2', n === 4 ? 'S2' : 'S3I', 'S3I'],
+};
+// 區塊板上的圖示（自繪 SVG，viewBox 32×32）
+const ICONS = {
+  S: { tool: '小推車', name: '小推車 → 小型板塊', svg:
+    '<path d="M3 10h18l-4 9H7z" fill="#5db04e" stroke="#2f6b25" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<path d="M20 11l7-4" stroke="#7a5230" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<path d="M10 19l-2 3M16 19l2 7" stroke="#555" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<circle cx="8" cy="24" r="3.6" fill="#333"/><circle cx="8" cy="24" r="1.3" fill="#bbb"/>' },
+  M: { tool: '水泥車', name: '水泥車 → 低等級板塊', svg:
+    '<rect x="2" y="20" width="27" height="3" fill="#555"/>' +
+    '<path d="M21 11h5l3 5v5h-8z" fill="#3c86cf" stroke="#1f5a94" stroke-width="1.2"/><path d="M23 13h3l1.6 3H23z" fill="#cfe8ff"/>' +
+    '<ellipse cx="11" cy="14" rx="9" ry="6" fill="#dfe4e8" stroke="#3c86cf" stroke-width="1.5" transform="rotate(-12 11 14)"/>' +
+    '<path d="M7 9l3 10M12 8l3 10" stroke="#3c86cf" stroke-width="1.4"/>' +
+    '<circle cx="7" cy="25" r="3.2" fill="#333"/><circle cx="24" cy="25" r="3.2" fill="#333"/>' },
+  L: { tool: '怪手', name: '怪手 → 高等級板塊', svg:
+    '<rect x="2" y="22" width="18" height="6" rx="3" fill="#444"/><circle cx="6" cy="25" r="1.4" fill="#999"/><circle cx="16" cy="25" r="1.4" fill="#999"/>' +
+    '<rect x="4" y="13" width="13" height="9" rx="1.5" fill="#e2702c" stroke="#9c4512" stroke-width="1.2"/><rect x="6" y="15" width="5" height="4" fill="#cfe8ff"/>' +
+    '<path d="M15 16L23 7l5 7" fill="none" stroke="#e2702c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<path d="M25 14h6l-3 6h-3z" fill="#555"/>' },
+  B: { tool: '施工人員', name: '施工人員 → 擴建區塊板', svg:
+    '<circle cx="10" cy="11" r="3.4" fill="#f1c9a0"/><path d="M6 10.5a4 4 0 0 1 8 0z" fill="#ffd23f" stroke="#b38f12" stroke-width="1"/>' +
+    '<rect x="6.5" y="15" width="7" height="8" rx="2" fill="#f08a24"/><path d="M6.5 18h7" stroke="#fff3a0" stroke-width="1.2"/><path d="M8.5 23v5M11.5 23v5" stroke="#334" stroke-width="2"/>' +
+    '<circle cx="21" cy="12" r="3.4" fill="#e0b088"/><path d="M17 11.5a4 4 0 0 1 8 0z" fill="#ffd23f" stroke="#b38f12" stroke-width="1"/>' +
+    '<rect x="17.5" y="16" width="7" height="8" rx="2" fill="#f08a24"/><path d="M17.5 19h7" stroke="#fff3a0" stroke-width="1.2"/><path d="M19.5 24v4M22.5 24v4" stroke="#334" stroke-width="2"/>' +
+    '<path d="M27 28l2.5-7 2.5 7z" fill="#e94f2a"/><path d="M28 25.5h3" stroke="#fff" stroke-width="1"/>' },
+  P: { tool: '坑洞', name: '坑洞：不能蓋，區塊板完成後放雕像', svg:
+    '<ellipse cx="16" cy="17" rx="11" ry="8" fill="none" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="3 2"/>' +
+    '<ellipse cx="16" cy="17" rx="7.5" ry="5" fill="#6b5a3e"/><ellipse cx="16" cy="18" rx="5" ry="3" fill="#4a3d2a"/>' },
+};
+const ico = (k, s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-label="${ICONS[k].tool}" role="img">${ICONS[k].svg}</svg>`;
+const CAT_NAME = { S: '小型', M: '低等級', L: '高等級' };
+const PIECES = {
+  S: [
+    { type: 'S1', cells: [[0,0]], count: 10 },
+    { type: 'S2', cells: [[0,0],[0,1]], count: 10 },
+    { type: 'S3I', cells: [[0,0],[0,1],[0,2]], count: 16 },
+    { type: 'S3L', cells: [[0,0],[1,0],[1,1]], count: 16 },
+  ],
+  // 低等級（中型）
+  M: [
+    { type: 'M1', cells: [[0,0],[0,1],[0,2],[1,0]], top: 7 },
+    { type: 'M2', cells: [[0,1],[0,2],[1,0],[1,1]], top: 7 },
+    { type: 'M3', cells: [[0,0],[0,1],[0,2],[1,1]], top: 7 },
+    { type: 'M4', cells: [[0,0],[0,1],[1,0],[1,1]], top: 7 },
+  ],
+  // 高等級（大型）
+  L: [
+    { type: 'L1',  cells: [[0,0],[0,1],[0,2],[1,0],[2,0]], top: 7 },
+    { type: 'L2',  cells: [[0,0],[0,1],[0,2],[1,0],[1,2]], top: 8 },
+    { type: 'L3',  cells: [[0,0],[0,1],[0,2],[1,1],[2,1]], top: 7 },
+    { type: 'L4',  cells: [[0,1],[1,0],[1,1],[1,2],[2,1]], top: 7 },
+    { type: 'L5',  cells: [[0,0],[0,1],[0,2],[0,3],[0,4]], top: 6 },
+    { type: 'L6',  cells: [[0,0],[0,1],[1,0],[1,1],[2,0]], top: 6 },
+    { type: 'L7',  cells: [[0,1],[1,0],[1,1],[1,2],[2,2]], top: 7 },
+    { type: 'L8',  cells: [[0,1],[1,0],[1,1],[2,0],[3,0]], top: 7 },
+    { type: 'L9',  cells: [[0,0],[1,0],[1,1],[1,2],[2,2]], top: 8 },
+    { type: 'L10', cells: [[0,1],[1,0],[1,1],[1,2],[1,3]], top: 6 },
+    { type: 'L11', cells: [[0,0],[0,1],[1,1],[1,2],[2,2]], top: 8 },
+    { type: 'L12', cells: [[0,0],[0,1],[1,0],[1,1],[2,0]], top: 6 },
+  ],
+};
+// 低等級：最高 N 分就有 N 個，分數 N、N-1 … 1 各一個
+PIECES.M.forEach(d => d.values = Array.from({ length: d.top }, (_, i) => d.top - i));
+// 高等級：每種形狀只有 1 塊
+PIECES.L.forEach(d => d.values = [d.top]);
+const COLORS = ['#e94f6a', '#f2c230', '#8e5bd6', '#2fb3c2'];
+const CELL = 34, GAP = 10, BW = CELL * 4 + GAP;
+
+// ====== 工具 ======
+const $ = s => document.querySelector(s);
+const key = (x, y) => x + ',' + y;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = cs => { const mr = Math.min(...cs.map(c => c[0])), mc = Math.min(...cs.map(c => c[1])); return cs.map(([r, c]) => [r - mr, c - mc]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); };
+const rot = cs => norm(cs.map(([r, c]) => [c, -r]));
+const flip = cs => norm(cs.map(([r, c]) => [r, -c]));
+const def = (cat, type) => PIECES[cat].find(d => d.type === type);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const orients = cs => { const out = [], seen = new Set(); let c = norm(cs); for (let f = 0; f < 2; f++) { for (let r = 0; r < 4; r++) { const k = JSON.stringify(c); if (!seen.has(k)) { seen.add(k); out.push(c); } c = rot(c); } c = flip(c); } return out; };
+
+const CH = { '推': 'S', '水': 'M', '怪': 'L', '工': 'B', '坑': 'P', '□': null };
+function parseBoard(s) { const a = [...s.replace(/[\s/]/g, '')].map(c => CH[c] ?? null); if (a.length !== 16) throw new Error('地圖板塊格數不是 16：' + s); return a; }
+
+let G = null, sel = null, hover = null, view = 0, cellEls = {};
+let pend = null; // 預覽中的位置 [x, y]，按「確定放置」才真的放下
+// 聯機狀態：role = null（同一台裝置）、'host'（房主）、'client'（加入的人）；seat = 自己坐第幾位
+const net = { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], started: false, name: '' };
+
+function newGame(names, ai = []) {
+  const n = names.length;
+  G = {
+    players: names.map((nm, i) => ({ name: nm, ai: !!ai[i], color: COLORS[i], grid: {}, boards: [], hand: [], pieces: {}, statues: [], placed: false })),
+    cur: 0, phase: 'place', queue: [], finalRound: false, endAt: null, log: [], uid: 1,
+    supply: { S: {}, M: {}, L: {} }, statues: [...CONFIG.statuesByN[n]], statueSet: [...CONFIG.statuesByN[n]],
+    pool: [], picked: null,
+  };
+  // 小型：1 格、2 格全部使用；3 格的兩種每人各 4 個
+  PIECES.S.forEach(d => G.supply.S[d.type] = d.cells.length === 3 ? CONFIG.small3PerPlayer * n : d.count);
+  // 低等級：依人數挑分數；高等級全部使用
+  PIECES.M.forEach(d => G.supply.M[d.type] = CONFIG.mediumByN[n].filter(v => v <= d.top));
+  PIECES.L.forEach(d => G.supply.L[d.type] = [...d.values]);
+  // 12 塊公用板塊放成一堆，全部公開，拿的時候可任選一塊
+  G.pool = CONFIG.sharedBoards.map(parseBoard);
+  // 初始板塊洗牌後每人發一塊
+  const starts = shuffle(CONFIG.startBoards.map(parseBoard));
+  G.players.forEach((p, i) => {
+    addBoard(p, 0, 0, starts[i]);
+    const t = CONFIG.startHand(n)[i];
+    G.supply.S[t]--; p.hand.push(makePiece('S', t, 0));
+  });
+  log('遊戲開始！');
+  startTurn();
+}
+const P = () => G.players[G.cur];
+function log(t) { G.log.unshift(t); }
+function addBoard(p, bx, by, icons) {
+  p.boards.push({ bx, by, done: false, statue: null });
+  const bi = p.boards.length - 1;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) p.grid[key(bx * 4 + c, by * 4 + r)] = { icon: icons[r * 4 + c], piece: null, b: bi };
+}
+function makePiece(cat, type, value) { return { uid: G.uid++, cat, type, cells: norm(def(cat, type).cells), value }; }
+function score(p) { return Object.values(p.pieces).reduce((s, x) => s + x.value, 0) + p.statues.reduce((s, v) => s + v, 0); }
+
+function startTurn() {
+  const p = P();
+  G.phase = 'place'; sel = null; pend = null; view = G.cur; G.skipping = false;
+  if (p.hand.length) select(0);
+  render();
+}
+
+function absCells(cells, hx, hy) { const [cr, cc] = cells[Math.floor(cells.length / 2)]; return cells.map(([r, c]) => [hx + c - cc, hy + r - cr]); }
+function canPlace(p, abs) {
+  const set = new Set(abs.map(([x, y]) => key(x, y)));
+  // 不能重疊、不能超出區塊板、不能蓋住坑洞
+  if (!abs.every(([x, y]) => { const g = p.grid[key(x, y)]; return g && !g.piece && g.icon !== 'P'; })) return false;
+  if (!p.placed) return true;
+  return abs.some(([x, y]) => [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => { const k = key(x + dx, y + dy); return !set.has(k) && p.grid[k]?.piece; }));
+}
+function anyPlacement(p) {
+  for (const pc of p.hand) for (const o of orients(pc.cells)) for (const k in p.grid) { const [x, y] = k.split(',').map(Number); if (canPlace(p, absCells(o, x, y))) return true; }
+  return false;
+}
+
+function select(i) { const p = P(); sel = p.hand[i] ? { idx: i, cells: p.hand[i].cells } : null; }
+
+function tryPlace(hx, hy) {
+  if (!G || G.phase !== 'place' || !sel || view !== G.cur) return;
+  const p = P(), abs = absCells(sel.cells, hx, hy);
+  if (!canPlace(p, abs)) return;
+  const pc = p.hand.splice(sel.idx, 1)[0];
+  const label = key(...abs[0]);
+  p.pieces[pc.uid] = { cat: pc.cat, value: pc.value, label };
+  const got = [];
+  abs.forEach(([x, y]) => { const g = p.grid[key(x, y)]; g.piece = pc.uid; if (g.icon) { G.queue.push(g.icon); got.push(ICONS[g.icon].tool); } });
+  p.placed = true; sel = null; hover = null; pend = null; G.skips = 0;
+  log(`${p.name} 放了${CAT_NAME[pc.cat]}板塊${pc.value ? `（${pc.value} 分）` : ''}${got.length ? '，蓋住 ' + got.join('、') : ''}`);
+  processQueue();
+}
+
+function supplyHas(cat) { return Object.values(G.supply[cat]).some(v => Array.isArray(v) ? v.length : v > 0); }
+// 獎勵可以改拿較低等級：水泥車可拿小型，怪手可拿低等級或小型
+const ALLOWED = { S: ['S'], M: ['M', 'S'], L: ['L', 'M', 'S'] };
+const allowed = t => (ALLOWED[t] || []).filter(supplyHas);
+function validSlots(p) {
+  const occ = new Set(p.boards.map(b => key(b.bx, b.by))), out = [];
+  p.boards.forEach(b => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => {
+    const x = b.bx + dx, y = b.by + dy, k = key(x, y);
+    // 不能放在初始板塊下方（更靠近自己的那一排）
+    if (y > 0 || occ.has(k) || out.some(o => key(...o) === k)) return;
+    out.push([x, y]);
+  }));
+  return out;
+}
+function processQueue() {
+  const p = P();
+  while (G.queue.length) {
+    const t = G.queue[0];
+    if (t === 'P') { G.queue.shift(); continue; }
+    if ('SML'.includes(t) && !allowed(t).length) { log(`可以拿的板塊都沒了，略過${ICONS[t].tool}`); G.queue.shift(); continue; }
+    if (t === 'B' && (p.boards.length >= CONFIG.maxBoards || !G.pool.length || !validSlots(p).length)) { log('不能再擴建，略過施工人員'); G.queue.shift(); continue; }
+    G.phase = 'reward'; render();
+    if (t === 'B' && G.picked == null && human()) openPool(); // 拿公用板塊時自動打開清單
+    return;
+  }
+  if (G.skipping) { G.skipping = false; endTurn(); return; }
+  finishTurn();
+}
+// 選一塊公用板塊（選了之後還沒放之前可以換）
+function takePool(i) {
+  if (G.phase !== 'reward' || G.queue[0] !== 'B' || !G.pool[i]) return;
+  G.picked = i; $('#dlgPool').close(); render();
+}
+const choosingBoard = () => G?.phase === 'reward' && G.queue[0] === 'B';
+function openPool() {
+  const ch = choosingBoard();
+  $('#poolHint').textContent = ch ? `${P().name}：點一塊要擴建的公用板塊` : `剩下 ${G ? G.pool.length : CONFIG.sharedBoards.length} 塊公用板塊`;
+  const list = G ? G.pool : CONFIG.sharedBoards.map(parseBoard);
+  $('#poolList').innerHTML = list.length ? list.map((b, i) => `<button type="button" class="pick ${ch ? 'on' : ''} ${G?.picked === i ? 'sel' : ''}" data-pool="${i}" ${ch ? '' : 'tabindex="-1"'}>${miniBoard(b, 20)}</button>`).join('') : '<span class="none">已經拿完了</span>';
+  if (!$('#dlgPool').open) $('#dlgPool').showModal();
+}
+function takeSupply(cat, type) {
+  if (G.phase !== 'reward' || !allowed(G.queue[0]).includes(cat)) return;
+  const s = G.supply[cat]; let value = 0;
+  if (cat === 'S') { if (s[type] <= 0) return; s[type]--; }
+  else { if (!s[type].length) return; value = s[type].shift(); }
+  P().hand.push(makePiece(cat, type, value));
+  log(`${P().name} 拿到${CAT_NAME[cat]}板塊${value ? `（${value} 分）` : ''}`);
+  G.queue.shift(); processQueue();
+}
+function takeSlot(bx, by) {
+  if (G.phase !== 'reward' || G.queue[0] !== 'B' || G.picked == null) return;
+  addBoard(P(), bx, by, G.pool.splice(G.picked, 1)[0]);
+  G.picked = null;
+  log(`${P().name} 擴建了一塊區塊板`);
+  G.queue.shift(); processQueue();
+}
+function finishTurn() {
+  const p = P();
+  // 區塊板除了坑洞以外都填滿 → 在坑洞放上目前最高分的雕像
+  p.boards.forEach((b, i) => {
+    if (b.done) return;
+    const full = Object.values(p.grid).filter(g => g.b === i && g.icon !== 'P').every(g => g.piece);
+    if (full) { b.done = true; b.statue = G.statues.shift() ?? 0; if (b.statue) p.statues.push(b.statue); log(`${p.name} 完成一塊區塊板，${b.statue ? `在坑洞放上 ${b.statue} 分雕像` : '但雕像已經拿完'}`); }
+  });
+  if (!G.finalRound && p.boards.length >= CONFIG.maxBoards && p.boards.every(b => b.done)) { G.finalRound = true; G.endAt = G.cur; log(`${p.name} 完成整座公園！其他玩家各再玩一回合`); }
+  endTurn();
+}
+function endTurn() {
+  const next = (G.cur + 1) % G.players.length;
+  if (G.finalRound && next === G.endAt) { G.phase = 'over'; render(); showEnd(); return; }
+  G.cur = next; startTurn();
+}
+
+// ====== 繪製 ======
+function mini(cells, cat, cls = '') {
+  const h = Math.max(...cells.map(c => c[0])) + 1, w = Math.max(...cells.map(c => c[1])) + 1, set = new Set(cells.map(c => key(...c)));
+  let s = '';
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) s += `<i style="background:${set.has(key(r, c)) ? `var(--${cat})` : 'transparent'}"></i>`;
+  return `<div class="mini ${cls}" style="grid-template-columns:repeat(${w},auto)">${s}</div>`;
+}
+function miniBoard(icons, s = 15) {
+  return `<div class="mb" style="grid-template-columns:repeat(4,${s}px)">${icons.map(k => `<i style="width:${s}px;height:${s}px">${k ? ico(k, s - 2) : ''}</i>`).join('')}</div>`;
+}
+function renderSupply() {
+  const want = G?.phase === 'reward' ? G.queue[0] : null, ok = want ? allowed(want) : [];
+  $('#supply').innerHTML = ['S', 'M', 'L'].map(cat => `<div class="cat"><h3 class="ch">${ico(cat, 20)} ${CAT_NAME[cat]}板塊（${ICONS[cat].tool}）</h3><div class="row">${PIECES[cat].map(d => {
+    const v = G ? G.supply[cat][d.type] : (cat === 'S' ? d.count : d.values);
+    const left = Array.isArray(v) ? v.length : v, top = Array.isArray(v) ? v[0] : 0;
+    const on = ok.includes(cat) && left > 0;
+    return `<button class="pick ${on ? 'on' : ''} ${left ? '' : 'empty'}" ${on ? '' : 'tabindex="-1"'} data-cat="${cat}" data-type="${d.type}">${mini(d.cells, cat)}<span>${cat === 'S' ? '0 分' : left ? top + ' 分' : '—'}</span><span>剩 ${left}</span></button>`;
+  }).join('')}</div></div>`).join('') +
+  `<div class="cat"><h3 class="ch">${ico('B', 20)} 公用板塊（施工人員）</h3><div class="row">` +
+  `<button type="button" class="pick wide ${want === 'B' ? 'on' : ''}" data-openpool="1">${(G ? G.pool : CONFIG.sharedBoards).length ? miniBoard(G ? (G.picked != null ? G.pool[G.picked] : G.pool[0]) : parseBoard(CONFIG.sharedBoards[0])) : '<span>—</span>'}` +
+  `<span>剩 ${(G ? G.pool : CONFIG.sharedBoards).length} 塊・${want === 'B' ? (G.picked != null ? '已選，點這裡可換' : '點這裡挑一塊') : '點這裡看全部'}</span></button></div></div>`;
+  const set = G ? G.statueSet : CONFIG.statuesByN[4];
+  $('#statues').innerHTML = set.map((v, i) => `<span class="tok ${G && i < set.length - G.statues.length ? 'gone' : ''}">${v}</span>`).join('');
+}
+// 頭像文字：預設名稱「玩家 N」顯示數字，其他顯示名字第一個字
+const initial = (p, i) => /^(玩家|電腦)\s*\d+$/.test(p.name) ? String(i + 1) : ([...p.name][0] || '?');
+// 玩家手上的板塊：相同形狀、相同分數的合併，數量寫在下面
+function pieceTile(cells, cat, value, count) {
+  return `<div class="pt"><div class="pc">${mini(cells, cat)}${value ? `<b>${value}</b>` : ''}</div><span>×${count}</span></div>`;
+}
+function invHTML(p) {
+  if (!p.hand.length) return '<span class="none">手上沒有板塊</span>';
+  const groups = new Map();
+  p.hand.forEach(pc => { const k = pc.cat + '|' + pc.type + '|' + pc.value; const g = groups.get(k); g ? g.n++ : groups.set(k, { pc, n: 1 }); });
+  const order = { L: 0, M: 1, S: 2 };
+  return [...groups.values()].sort((a, b) => order[a.pc.cat] - order[b.pc.cat] || b.pc.value - a.pc.value)
+    .map(({ pc, n }) => pieceTile(norm(def(pc.cat, pc.type).cells), pc.cat, pc.value, n)).join('');
+}
+// 每位玩家一個座位，全部同時顯示
+let seats = [];
+function buildSeats() {
+  document.querySelectorAll('.seat').forEach(s => s.remove());
+  seats = G ? G.players.map((p, i) => {
+    const s = document.createElement('section'); s.className = 'seat'; s.dataset.i = i;
+    s.innerHTML = '<div class="hd"></div><div class="parkBox"><div class="park"></div></div><div class="inv"></div>';
+    $('#table').appendChild(s); return s;
+  }) : [];
+}
+function renderSeats() {
+  if (!G) return;
+  if (seats.length !== G.players.length) buildSeats();
+  cellEls = {};
+  G.players.forEach((p, i) => {
+    const s = seats[i], cur = i === G.cur && G.phase !== 'over';
+    s.classList.toggle('cur', cur);
+    s.querySelector('.hd').innerHTML = `<span class="av" style="background:${p.color}">${esc(initial(p, i))}</span><div><div class="nm">${esc(p.name)}${p.ai ? `<span class="tag ai">${p.dropped ? '斷線・電腦代打' : '電腦'}</span>` : ''}${net.role && i === net.seat ? '<span class="tag me">你</span>' : ''}${cur ? '<span class="tag">回合中</span>' : ''}</div><small>區塊 ${p.boards.filter(b => b.done).length}/${p.boards.length}・手上 ${p.hand.length} 塊・雕像 ${p.statues.length} 個</small></div><span class="sc">${score(p)}</span>`;
+    renderPark(p, cur, s.querySelector('.park'));
+    s.querySelector('.inv').innerHTML = invHTML(p);
+  });
+  ghost();
+}
+function renderPark(p, mine, el) {
+  el.innerHTML = '';
+  const slots = mine && G.phase === 'reward' && G.queue[0] === 'B' && G.picked != null;
+  const m = slots ? 1 : 0;
+  const bxs = p.boards.map(b => b.bx), bys = p.boards.map(b => b.by);
+  const minX = Math.min(...bxs) - m, minY = Math.min(...bys) - m, maxX = Math.max(...bxs) + m, maxY = Math.max(...bys) + m;
+  const avail = el.parentElement.clientWidth - 8, cols = maxX - minX + 1;
+  const C = Math.max(14, Math.min(32, Math.floor((avail / cols - GAP) / 4))), W = C * 4 + GAP;
+  el.style.setProperty('--c', C + 'px');
+  el.style.width = cols * W + 'px'; el.style.height = (maxY - minY + 1) * W + 'px';
+  const pos = (bx, by) => [(bx - minX) * W + GAP / 2, (by - minY) * W + GAP / 2];
+  const box = (d, bx, by) => { const [l, t] = pos(bx, by); Object.assign(d.style, { left: l + 'px', top: t + 'px', width: C * 4 + 'px', height: C * 4 + 'px' }); };
+  if (slots) validSlots(p).forEach(([bx, by]) => {
+    const d = document.createElement('div'); d.className = 'slot'; d.textContent = '+';
+    box(d, bx, by); d.onclick = () => human() && act({ t: 'slot', x: bx, y: by }); el.appendChild(d);
+  });
+  p.boards.forEach(b => {
+    const d = document.createElement('div'); d.className = 'board' + (b.done ? ' done' : '');
+    box(d, b.bx, b.by);
+    el.appendChild(d);
+  });
+  for (const k in p.grid) {
+    const [x, y] = k.split(',').map(Number), g = p.grid[k];
+    const bx = Math.floor(x / 4), by = Math.floor(y / 4), [l, t] = pos(bx, by);
+    const d = document.createElement('div'); d.className = 'cell';
+    Object.assign(d.style, { left: l + (x - bx * 4) * C + 'px', top: t + (y - by * 4) * C + 'px' });
+    if (g.piece) {
+      const info = p.pieces[g.piece], col = `var(--${info.cat})`;
+      d.classList.add('p'); d.style.background = col; d.style.fontSize = Math.round(C * 0.45) + 'px';
+      const same = (dx, dy) => p.grid[key(x + dx, y + dy)]?.piece === g.piece;
+      d.style.borderColor = [same(0, -1), same(1, 0), same(0, 1), same(-1, 0)].map(s => s ? col : 'rgba(0,0,0,.45)').join(' ');
+      if (info.label === k && info.value) d.textContent = info.value;
+    } else if (g.icon === 'P' && p.boards[g.b].done && p.boards[g.b].statue) {
+      // 完成的區塊板：雕像放在坑洞上
+      const t = Math.round(C * 0.9);
+      d.innerHTML = `<span class="tok" style="width:${t}px;height:${t}px;font-size:${Math.round(C * 0.4)}px">${p.boards[g.b].statue}</span>`;
+    } else if (g.icon) d.innerHTML = ico(g.icon, Math.round(C * 0.8));
+    if (mine) {
+      d.onmouseenter = () => { hover = [x, y]; ghost(); };
+      d.onclick = () => preview(x, y);
+      cellEls[k] = d;
+    }
+    el.appendChild(d);
+  }
+  if (mine) el.onmouseleave = () => { hover = null; ghost(); }; else el.onmouseleave = null;
+}
+function ghost() {
+  for (const k in cellEls) cellEls[k].classList.remove('g-ok', 'g-bad', 'g-pend');
+  updateConfirm();
+  const at = pend || hover;
+  if (!G || G.phase !== 'place' || !sel || !at || !human()) return;
+  const abs = absCells(sel.cells, ...at), ok = canPlace(P(), abs);
+  abs.forEach(([x, y]) => { const el = cellEls[key(x, y)]; if (el) { el.classList.add(ok ? 'g-ok' : 'g-bad'); if (pend) el.classList.add('g-pend'); } });
+}
+// 點格子：先預覽，不會馬上放下
+function preview(x, y) {
+  if (!G || G.phase !== 'place' || !sel || !human()) return;
+  pend = [x, y]; ghost(); renderStatus();
+}
+const pendOk = () => !!(G && G.phase === 'place' && sel && pend && canPlace(P(), absCells(sel.cells, ...pend)));
+function updateConfirm() {
+  const ok = $('#btnOk'), cancel = $('#btnCancel');
+  if (!ok) return;
+  ok.disabled = !pendOk(); cancel.disabled = !pend;
+}
+function confirmPlace() { if (pendOk()) tryPlace(...pend); }
+// 玩家按「確定放置」：聯機時送給房主處理
+function userConfirm() { if (pendOk()) act({ t: 'place', i: sel.idx, cells: sel.cells, x: pend[0], y: pend[1] }); }
+function cancelPlace() { pend = null; ghost(); renderStatus(); }
+function renderHand() {
+  const p = G ? P() : null;
+  $('#handTitle').textContent = p ? `${p.name} 手上的板塊` : '手上的板塊';
+  const av = $('#dockAv'); av.style.background = p ? p.color : 'var(--seat2)'; av.textContent = p ? initial(p, G.cur) : '';
+  $('#bigSel').innerHTML = sel ? mini(sel.cells, p.hand[sel.idx].cat) : `<span style="color:var(--mute);font-size:13px">${G?.phase === 'reward' ? '先領取獎勵' : '—'}</span>`;
+  $('#hand').innerHTML = p ? p.hand.map((pc, i) => `<button class="pick ${sel?.idx === i ? 'sel' : ''}" data-i="${i}" aria-label="${CAT_NAME[pc.cat]}板塊 ${pc.value} 分"><div class="pc">${mini(pc.cells, pc.cat)}${pc.value ? `<b>${pc.value}</b>` : ''}</div></button>`).join('') : '';
+}
+function renderLog() {
+  $('#log').innerHTML = G ? G.log.slice(0, 60).map(t => `<li>${esc(t)}</li>`).join('') : '';
+}
+function renderStatus() {
+  const s = $('#status');
+  if (!G) { s.innerHTML = '按「新遊戲」開始'; return; }
+  const p = P(), nm = `<b>${esc(p.name)}</b>`, fin = G.finalRound ? '（最後一輪）' : '';
+  if (G.phase === 'over') s.innerHTML = '遊戲結束';
+  else if (p.ai) s.innerHTML = `${nm}（電腦）${fin}正在${G.phase === 'place' ? '放板塊' : '拿獎勵'}…`;
+  else if (net.role && G.cur !== net.seat) s.innerHTML = `等 ${nm}${fin} ${G.phase === 'place' ? '放板塊' : '拿獎勵'}…`;
+  else if (G.phase === 'place') s.innerHTML = pend
+    ? `${nm}${fin}：${pendOk() ? '預覽中，可以旋轉、翻面或點別的格子移動，確定後按「確定放置」' : '這裡放不下，換個位置或旋轉看看'}`
+    : `輪到 ${nm}${fin}：選一個板塊，點公園的格子預覽位置（R 旋轉、F 翻面）`;
+  else {
+    const t = G.queue[0];
+    const what = t === 'B' ? (G.picked == null ? '從<b>公用板塊</b>挑一塊' : '點黃色虛線框選擴建位置（點「公用板塊」可換一塊）')
+      : `從供應區挑一個${allowed(t).map(c => `<b>${CAT_NAME[c]}</b>`).join('或')}板塊`;
+    s.innerHTML = `${nm}${G.skipping ? '跳過回合' : '獲得獎勵'}：${what}（還有 ${G.queue.length} 個）`;
+  }
+  const canAct = G.phase === 'place';
+  $('#btnRot').disabled = $('#btnFlip').disabled = !(canAct && sel);
+  $('#btnSkip').disabled = !(canAct && !anyPlacement(p));
+  updateConfirm();
+}
+function render() { renderSupply(); renderSeats(); renderHand(); renderLog(); renderStatus(); scheduleAI(); if (net.role === 'host') netBroadcast(); }
+
+function showEnd() {
+  const rank = [...G.players].map(p => ({ p, s: score(p), left: p.hand.reduce((a, x) => a + x.value, 0) })).sort((a, b) => b.s - a.s || b.left - a.left);
+  $('#endBody').innerHTML = rank.map((r, i) => `<div class="pl"><b style="font-size:22px">${i + 1}</b><span class="dot" style="background:${r.p.color}"></span><div>${esc(r.p.name)}<small>板塊 ${r.s - r.p.statues.reduce((a, v) => a + v, 0)}・雕像 ${r.p.statues.reduce((a, v) => a + v, 0)}・手牌 ${r.left}（平手比較）</small></div><span class="sc">${r.s}</span></div>`).join('');
+  $('#dlgEnd').showModal();
+}
+
+// ====== 事件 ======
+function doRot() { if (sel && G.phase === 'place') { sel.cells = rot(sel.cells); P().hand[sel.idx].cells = sel.cells; renderHand(); ghost(); renderStatus(); } }
+function doFlip() { if (sel && G.phase === 'place') { sel.cells = flip(sel.cells); P().hand[sel.idx].cells = sel.cells; renderHand(); ghost(); renderStatus(); } }
+// 輪到電腦或（聯機時）別人時，畫面上的按鈕和格子都不接受點擊
+const human = () => !!(G && !P().ai && (!net.role || G.cur === net.seat));
+$('#btnRot').onclick = () => human() && doRot(); $('#btnFlip').onclick = () => human() && doFlip();
+$('#btnOk').onclick = () => human() && userConfirm(); $('#btnCancel').onclick = () => human() && cancelPlace();
+// 跳過回合：手上沒板塊或放不下時，免費拿 1 個小型板塊後結束回合
+function doSkip() {
+  if (G.phase !== 'place' || anyPlacement(P())) return;
+  G.skips = (G.skips || 0) + 1;
+  if (G.skips > G.players.length * 2 && !supplyHas('S')) { log('所有玩家都無法再放板塊，遊戲結束'); G.phase = 'over'; render(); showEnd(); return; }
+  log(`${P().name} 無處可放，跳過回合`);
+  sel = null; pend = null; G.skipping = true; G.queue = ['S']; processQueue();
+}
+$('#btnSkip').onclick = () => human() && act({ t: 'skip' });
+$('#table').addEventListener('contextmenu', e => { if (e.target.closest('.seat.cur')) { e.preventDefault(); if (human()) doRot(); } });
+
+// ====== 電腦玩家 ======
+const AI_DELAY = 650; // 每個動作之間的間隔（毫秒），讓人看得到電腦在做什麼
+let aiTimer = null;
+function scheduleAI() {
+  if (aiTimer || !G || G.phase === 'over' || !P().ai || net.role === 'client') return;
+  aiTimer = setTimeout(aiStep, AI_DELAY);
+}
+// 評估一個放法：分數高的板塊先放、蓋到的圖示越好越多、貼邊不留洞、能完成區塊板最好
+function aiScore(p, pc, abs) {
+  const set = new Set(abs.map(a => key(...a)));
+  const W = { S: 1.5, M: 3, L: 5, B: p.boards.length < CONFIG.maxBoards && G.pool.length ? 4.5 : 0, P: 0 };
+  let s = pc.value * 1.5 + abs.length;
+  abs.forEach(([x, y]) => {
+    const g = p.grid[key(x, y)]; if (g.icon) s += W[g.icon];
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => { const k = key(x + dx, y + dy); if (set.has(k)) return; const n = p.grid[k]; if (!n || n.piece || n.icon === 'P') s += 0.5; });
+  });
+  new Set(abs.map(([x, y]) => p.grid[key(x, y)].b)).forEach(b => {
+    const left = Object.entries(p.grid).filter(([k, g]) => g.b === b && g.icon !== 'P' && !g.piece && !set.has(k));
+    if (!left.length) s += 14;
+    else if (left.length === 1) s -= 1; // 只剩 1 格的洞比較難補
+  });
+  return s + Math.random() * 0.3;
+}
+function aiBestMove(p) {
+  let best = null;
+  p.hand.forEach((pc, i) => {
+    for (const o of orients(pc.cells)) for (const k in p.grid) {
+      const [x, y] = k.split(',').map(Number), abs = absCells(o, x, y);
+      if (!canPlace(p, abs)) continue;
+      const s = aiScore(p, pc, abs);
+      if (!best || s > best.s) best = { s, i, o, x, y };
+    }
+  });
+  return best;
+}
+const boardWorth = b => b.reduce((s, k) => s + ({ S: 1, M: 2, L: 3, B: 2 }[k] || 0), 0);
+function aiStep() {
+  aiTimer = null;
+  if (!G || G.phase === 'over' || !P().ai || $('#dlgSetup').open) return;
+  const p = P();
+  if (G.phase === 'place') {
+    if (pend && sel && pendOk()) { confirmPlace(); return; } // 第二步：確定放置
+    const m = aiBestMove(p);
+    if (!m) { doSkip(); return; }
+    sel = { idx: m.i, cells: m.o }; p.hand[m.i].cells = m.o; pend = [m.x, m.y];
+    render(); // 先預覽，下一步再確定
+    return;
+  }
+  if (G.phase !== 'reward') return;
+  const t = G.queue[0];
+  if (t === 'B') {
+    if (G.picked == null) {
+      let bi = 0; G.pool.forEach((b, i) => { if (boardWorth(b) > boardWorth(G.pool[bi])) bi = i; });
+      takePool(bi);
+    } else {
+      // 優先往左右擴建，維持一排
+      const sl = validSlots(p).sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0]) - Math.abs(b[0])));
+      takeSlot(...sl[0]);
+    }
+    return;
+  }
+  // 拿最高等級、最高分的板塊；小型拿格數最多的
+  for (const cat of allowed(t)) {
+    const opts = PIECES[cat].filter(d => cat === 'S' ? G.supply.S[d.type] > 0 : G.supply[cat][d.type].length);
+    if (!opts.length) continue;
+    opts.sort((a, b) => cat === 'S' ? b.cells.length - a.cells.length : G.supply[cat][b.type][0] - G.supply[cat][a.type][0]);
+    takeSupply(cat, opts[0].type); return;
+  }
+}
+let lastW = 0;
+const ro = new ResizeObserver(() => { const w = $('#table').clientWidth; if (G && w !== lastW) { lastW = w; renderSeats(); } });
+ro.observe($('#table'));
+// 頁面底部留出跟下方工具列一樣高的空間，避免擋住公園
+const dockRo = new ResizeObserver(() => { document.body.style.paddingBottom = $('#dock').offsetHeight + 16 + 'px'; });
+dockRo.observe($('#dock'));
+addEventListener('keydown', e => {
+  if (!human() || document.querySelector('dialog[open]')) return;
+  if (e.key === 'r' || e.key === 'R') doRot();
+  else if (e.key === 'f' || e.key === 'F') doFlip();
+  else if (e.key === 'Enter') userConfirm();
+  else if (e.key === 'Escape') cancelPlace();
+});
+$('#supply').onclick = e => {
+  if (e.target.closest('[data-openpool]')) { openPool(); return; }
+  const b = e.target.closest('.pick.on'); if (b && human()) act({ t: 'supply', cat: b.dataset.cat, type: b.dataset.type });
+};
+$('#poolList').onclick = e => { const b = e.target.closest('[data-pool]'); if (b && choosingBoard() && human()) { act({ t: 'pool', i: +b.dataset.pool }); $('#dlgPool').close(); } };
+$('#btnClosePool').onclick = () => $('#dlgPool').close();
+$('#hand').onclick = e => { const b = e.target.closest('.pick'); if (b && G.phase === 'place' && human()) { select(+b.dataset.i); render(); } };
+$('#legend').innerHTML = Object.entries(ICONS).map(([k, v]) => `<b>${ico(k, 28)}</b><span>${v.name}</span>`).join('');
+
+// ====== 玩家動作：同一台裝置直接執行；聯機時加入的人送給房主，由房主執行再同步給大家 ======
+function act(a) {
+  if (net.role === 'client') { net.host?.open && net.host.send({ type: 'act', a }); return; }
+  applyAct(a, G?.cur);
+}
+const sameShape = (a, b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+function applyAct(a, seat) {
+  if (!G || G.phase === 'over' || seat !== G.cur || P().ai || !a || typeof a !== 'object') return;
+  view = G.cur;
+  switch (a.t) {
+    case 'place': {
+      const pc = P().hand[a.i];
+      // 檢查送來的形狀真的是這塊板塊轉過或翻過的樣子
+      if (!pc || G.phase !== 'place' || !Array.isArray(a.cells) || !orients(pc.cells).some(o => sameShape(o, a.cells))) return;
+      const cells = a.cells.map(([r, c]) => [+r, +c]);
+      pc.cells = cells; sel = { idx: a.i, cells }; tryPlace(+a.x, +a.y); break;
+    }
+    case 'supply': takeSupply(String(a.cat), String(a.type)); break;
+    case 'pool': takePool(+a.i); break;
+    case 'slot': if (validSlots(P()).some(([x, y]) => x === +a.x && y === +a.y)) takeSlot(+a.x, +a.y); break;
+    case 'skip': doSkip(); break;
+  }
+}
+
+// ====== 聯機（用 PeerJS 讓瀏覽器直接互連，房主的瀏覽器負責整局遊戲）======
+const PEER_PREFIX = 'fkly-room-';
+const PEER_JS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+let peerLib = null;
+function loadPeer() {
+  if (peerLib) return peerLib;
+  peerLib = new Promise((ok, bad) => {
+    if (window.Peer) return ok(window.Peer);
+    const s = document.createElement('script'); s.src = PEER_JS;
+    s.onload = () => window.Peer ? ok(window.Peer) : bad(new Error('no Peer'));
+    s.onerror = () => { peerLib = null; bad(new Error('load failed')); };
+    document.head.appendChild(s);
+  });
+  return peerLib;
+}
+const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+const PEER_ERR = {
+  'peer-unavailable': '找不到這個房間，檢查房號是否正確，或房主是不是還開著網頁',
+  'network': '連不上配對伺服器，檢查網路後再試一次',
+  'server-error': '配對伺服器暫時有問題，等一下再試',
+  'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
+};
+function netMsg(id, text, err) { const m = $(id); m.textContent = text; m.classList.toggle('err', !!err); }
+function netBar(text) { const b = $('#netBar'); b.hidden = !text; b.textContent = text || ''; }
+function inviteLink() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', net.code); return u.toString(); }
+function netReset() {
+  try { net.peer?.destroy(); } catch {}
+  Object.assign(net, { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], started: false });
+  netBar('');
+}
+
+// ---- 房主 ----
+async function hostRoom() {
+  netReset();
+  $('#dlgSetup').close(); $('#dlgEnd').close();
+  net.role = 'host'; net.seat = 0; net.name = cleanName($('#pn0')?.value) || '房主';
+  $('#hostName').value = net.name;
+  $('#lobbyCode').textContent = '…'; $('#lobbyLink').value = '';
+  renderLobby(); $('#dlgLobby').showModal();
+  netMsg('#lobbyMsg', '正在建立房間…');
+  let PeerC; try { PeerC = await loadPeer(); } catch { netMsg('#lobbyMsg', '聯機元件載入失敗，檢查網路後再試一次', true); return; }
+  const tryOpen = (left) => {
+    const code = newCode(), peer = new PeerC(PEER_PREFIX + code);
+    peer.on('open', () => {
+      net.peer = peer; net.code = code;
+      $('#lobbyCode').textContent = code; $('#lobbyLink').value = inviteLink();
+      netMsg('#lobbyMsg', '把房號或邀請連結傳給朋友，人到齊後按「開始遊戲」。空位會由電腦補上。');
+      renderLobby();
+    });
+    peer.on('connection', conn => hostAccept(conn));
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id' && left > 0) { peer.destroy(); tryOpen(left - 1); return; }
+      netMsg('#lobbyMsg', PEER_ERR[e.type] || '連線出了問題：' + e.type, true);
+    });
+    peer.on('disconnected', () => { if (net.role === 'host') try { peer.reconnect(); } catch {} });
+  };
+  tryOpen(5);
+}
+function hostAccept(conn) {
+  conn.on('data', d => hostData(conn, d));
+  conn.on('close', () => hostDrop(conn));
+  conn.on('error', () => hostDrop(conn));
+}
+function hostData(conn, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'hello') {
+    const name = cleanName(d.name) || '玩家';
+    if (!net.started) {
+      const humans = 1 + net.conns.length;
+      if (humans >= 4) { conn.send({ type: 'reject', why: '房間已滿（最多 4 人）' }); setTimeout(() => conn.close(), 300); return; }
+      conn.name = name; net.conns.push(conn);
+      if (+$('#lobbyN').value < humans + 1) $('#lobbyN').value = String(humans + 1);
+      renderLobby(); lobbyBroadcast();
+    } else {
+      // 遊戲中：同名的斷線玩家可以回來接手
+      const i = G.players.findIndex(p => p.dropped && p.name === name);
+      if (i < 0) { conn.send({ type: 'reject', why: '遊戲已經開始了' }); setTimeout(() => conn.close(), 300); return; }
+      const p = G.players[i]; p.ai = false; p.dropped = false;
+      conn.name = name; conn.seat = i; net.conns.push(conn);
+      log(`${p.name} 重新連線`);
+      conn.send({ type: 'start', seat: i });
+      render();
+    }
+    return;
+  }
+  if (d.type === 'act' && net.started && net.conns.includes(conn)) applyAct(d.a, conn.seat);
+}
+function hostDrop(conn) {
+  const i = net.conns.indexOf(conn); if (i < 0) return;
+  net.conns.splice(i, 1);
+  if (!net.started) { renderLobby(); lobbyBroadcast(); return; }
+  const p = G?.players[conn.seat];
+  if (p && !p.ai) { p.ai = true; p.dropped = true; log(`${p.name} 斷線了，先由電腦代打（用同一個名字重新加入可以接手）`); render(); }
+}
+function lobbySeats() {
+  const n = +$('#lobbyN').value;
+  const seats = [{ name: net.name, kind: '房主' }, ...net.conns.map(c => ({ name: c.name, kind: '玩家' }))];
+  for (let i = seats.length; i < n; i++) seats.push({ name: '電腦 ' + (i + 1), kind: '電腦' });
+  return seats.slice(0, Math.max(n, seats.length));
+}
+function renderLobby(seats) {
+  const host = net.role === 'host';
+  seats = seats || (host ? lobbySeats() : []);
+  $('#lobbyInvite').hidden = !host || !net.code;
+  $('#lobbyNameRow').hidden = $('#lobbyNRow').hidden = !host;
+  $('#btnLobbyStart').hidden = !host; $('#btnLobbyStart').disabled = !net.code;
+  $('#lobbySeats').innerHTML = seats.map((s, i) => `<li><span class="av" style="background:${COLORS[i]}">${i + 1}</span><span>${esc(s.name)}</span><span class="k">${esc(s.kind)}</span></li>`).join('');
+}
+function lobbyBroadcast() {
+  const seats = lobbySeats();
+  net.conns.forEach((c, i) => c.open && c.send({ type: 'lobby', code: net.code, seats: seats.map((s, k) => ({ ...s, kind: k === i + 1 ? '你' : s.kind })) }));
+}
+function hostStart() {
+  const seats = lobbySeats();
+  net.name = cleanName($('#hostName').value) || '房主'; seats[0].name = net.name;
+  net.conns.forEach((c, i) => c.seat = i + 1);
+  net.started = true;
+  $('#dlgLobby').close();
+  newGame(seats.map(s => s.name), seats.map(s => s.kind === '電腦'));
+  net.conns.forEach(c => c.open && c.send({ type: 'start', seat: c.seat }));
+  netBroadcast();
+}
+let bcQueued = false;
+function netBroadcast() {
+  if (bcQueued) return; bcQueued = true;
+  queueMicrotask(() => { bcQueued = false; if (G) net.conns.forEach(c => c.open && c.send({ type: 'state', G })); });
+}
+
+// ---- 加入的人 ----
+async function joinRoom() {
+  const name = cleanName($('#joinName').value), code = $('#joinCode').value.trim().toUpperCase();
+  if (!name) { netMsg('#joinMsg', '先輸入你的名字', true); return; }
+  if (!/^[A-Z0-9]{4,6}$/.test(code)) { netMsg('#joinMsg', '房號是 4 個英文字母或數字', true); return; }
+  try { localStorage.setItem('fkly-name', name); } catch {}
+  netReset(); net.role = 'client'; net.name = name; net.code = code;
+  netMsg('#joinMsg', '連線中…'); $('#btnJoin').disabled = true;
+  let PeerC; try { PeerC = await loadPeer(); } catch { netMsg('#joinMsg', '聯機元件載入失敗，檢查網路後再試一次', true); $('#btnJoin').disabled = false; return; }
+  const peer = new PeerC(); net.peer = peer;
+  const fail = text => { netMsg('#joinMsg', text, true); $('#btnJoin').disabled = false; };
+  const timer = setTimeout(() => { if (!net.host?.open) fail('連不上房間，確認房主還開著網頁，再試一次'); }, 15000);
+  peer.on('error', e => fail(PEER_ERR[e.type] || '連線出了問題：' + e.type));
+  peer.on('open', () => {
+    const conn = peer.connect(PEER_PREFIX + code, { reliable: true }); net.host = conn;
+    conn.on('open', () => { clearTimeout(timer); conn.send({ type: 'hello', name }); });
+    conn.on('data', clientData);
+    conn.on('close', () => { if (net.role === 'client') { netBar('跟房主的連線中斷了。重新整理後用同一個名字加入，可以接手你的位置'); } });
+  });
+}
+let poolShownAt = '';
+function clientData(d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'reject') { netMsg('#joinMsg', d.why || '無法加入', true); $('#btnJoin').disabled = false; netReset(); return; }
+  if (d.type === 'lobby') {
+    $('#btnJoin').disabled = false; $('#dlgJoin').close(); $('#dlgSetup').close(); $('#dlgEnd').close();
+    $('#lobbyCode').textContent = String(d.code || net.code).slice(0, 6);
+    const seats = Array.isArray(d.seats) ? d.seats.slice(0, 4).map(s => ({ name: cleanName(s?.name), kind: String(s?.kind || '').slice(0, 4) })) : [];
+    renderLobby(seats); netMsg('#lobbyMsg', '已加入房間，等房主開始遊戲…');
+    if (!$('#dlgLobby').open) $('#dlgLobby').showModal();
+    return;
+  }
+  if (d.type === 'lobby-reset') { net.started = false; G = null; sel = null; pend = null; $('#dlgEnd').close(); render(); return; }
+  if (d.type === 'start') { net.seat = +d.seat; net.started = true; $('#btnJoin').disabled = false; ['#dlgLobby', '#dlgJoin', '#dlgSetup', '#dlgEnd'].forEach(s => $(s).close()); netBar(''); return; }
+  if (d.type === 'state' && d.G && fits(d.G)) {
+    const keep = sel && G && G.cur === net.seat ? { idx: sel.idx, cells: sel.cells, uid: P().hand[sel.idx]?.uid } : null;
+    G = d.G; view = G.cur;
+    if (G.phase === 'place' && G.cur === net.seat) {
+      const p = P(), i = keep ? p.hand.findIndex(h => h.uid === keep.uid) : -1;
+      if (i >= 0) { p.hand[i].cells = keep.cells; sel = { idx: i, cells: keep.cells }; }
+      else { pend = null; select(0); }
+      if (!keep) pend = null;
+    } else { sel = null; pend = null; }
+    render();
+    const k = G.log.length + '|' + G.queue.length;
+    if (choosingBoard() && human() && G.picked == null && poolShownAt !== k) { poolShownAt = k; openPool(); }
+    if (G.phase === 'over' && !$('#dlgEnd').open) showEnd();
+  }
+}
+
+$('#btnHost').onclick = hostRoom;
+$('#btnJoinOpen').onclick = () => { $('#dlgSetup').close(); openJoin(); };
+function openJoin(code) {
+  try { $('#joinName').value = $('#joinName').value || localStorage.getItem('fkly-name') || ''; } catch {}
+  if (code) $('#joinCode').value = code;
+  netMsg('#joinMsg', ''); $('#btnJoin').disabled = false;
+  $('#dlgJoin').showModal();
+}
+$('#btnJoin').onclick = joinRoom;
+$('#joinCode').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+$('#btnJoinBack').onclick = () => { $('#dlgJoin').close(); netReset(); drawNames(); $('#dlgSetup').showModal(); };
+$('#lobbyN').onchange = () => { if (+$('#lobbyN').value < 1 + net.conns.length) $('#lobbyN').value = String(1 + net.conns.length); renderLobby(); lobbyBroadcast(); };
+$('#hostName').oninput = () => { net.name = cleanName($('#hostName').value) || '房主'; renderLobby(); lobbyBroadcast(); };
+$('#btnLobbyStart').onclick = hostStart;
+$('#btnLobbyLeave').onclick = () => { $('#dlgLobby').close(); netReset(); drawNames(); $('#dlgSetup').showModal(); };
+$('#btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#lobbyLink').value); netMsg('#lobbyMsg', '已複製邀請連結'); }
+  catch { $('#lobbyLink').select(); netMsg('#lobbyMsg', '請長按或按 Ctrl+C 複製連結'); }
+};
+$('#dlgLobby').addEventListener('cancel', e => e.preventDefault()); // 等待室不能按 Esc 關掉
+
+// 開局設定：每個位置可選人類或電腦（預設第 1 位人類，其他電腦）
+function drawNames() {
+  const n = +$('#nPlayers').value;
+  const old = [...document.querySelectorAll('#names .nrow')].map(r => ({ name: r.querySelector('input').value, type: r.querySelector('select').value }));
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => {
+    const type = old[i]?.type ?? (i === 0 ? 'h' : 'ai');
+    const name = old[i]?.name ?? (type === 'ai' ? '電腦 ' : '玩家 ') + (i + 1);
+    return `<div class="nrow"><input id="pn${i}" aria-label="第 ${i + 1} 位名稱" value="${esc(name)}"><select id="pt${i}" aria-label="第 ${i + 1} 位是人類還是電腦"><option value="h" ${type === 'h' ? 'selected' : ''}>人類</option><option value="ai" ${type === 'ai' ? 'selected' : ''}>電腦</option></select></div>`;
+  }).join('');
+}
+$('#names').onchange = e => {
+  const s = e.target.closest('select'); if (!s) return;
+  const inp = s.parentElement.querySelector('input'), i = +s.id.slice(2) + 1;
+  // 名字還是預設值時，跟著類型換成「玩家 N」或「電腦 N」
+  if (/^(玩家|電腦)\s*\d+$/.test(inp.value)) inp.value = (s.value === 'ai' ? '電腦 ' : '玩家 ') + i;
+};
+$('#nPlayers').onchange = drawNames;
+// 聯機中按「新遊戲／再玩一局」：房主回到等待室（大家留在房間裡），加入的人等房主
+function backToLobby() {
+  net.started = false; G = null; sel = null; pend = null;
+  net.conns.forEach(c => c.open && c.send({ type: 'lobby-reset' }));
+  render(); renderLobby(); lobbyBroadcast();
+  netMsg('#lobbyMsg', '大家都還在房間裡，可以再開一局。'); $('#dlgLobby').showModal();
+}
+$('#btnNew').onclick = () => {
+  if (net.role === 'host') { if (!G || G.phase === 'over' || confirm('結束這一局，回到等待室？')) backToLobby(); return; }
+  if (net.role === 'client') { if (confirm('離開房間？')) { netReset(); G = null; render(); drawNames(); $('#dlgSetup').showModal(); } return; }
+  drawNames(); $('#dlgSetup').showModal();
+};
+$('#btnAgain').onclick = () => {
+  $('#dlgEnd').close();
+  if (net.role === 'host') { backToLobby(); return; }
+  if (net.role === 'client') { netBar(''); $('#status').textContent = '等房主開新的一局…'; return; }
+  drawNames(); $('#dlgSetup').showModal();
+};
+$('#btnStart').onclick = () => {
+  const rows = [...document.querySelectorAll('#names .nrow')];
+  const names = rows.map((r, k) => r.querySelector('input').value.trim() || '玩家 ' + (k + 1));
+  const ai = rows.map(r => r.querySelector('select').value === 'ai');
+  $('#dlgSetup').close(); $('#dlgEnd').close(); newGame(names, ai);
+};
+$('#btnRules').onclick = () => $('#dlgRules').showModal();
+$('#btnCloseRules').onclick = () => $('#dlgRules').close();
+
+// 重新載入時保留遊戲進度
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ G }));
+const fits = g => Array.isArray(g.pool) && g.statueSet && ['S', 'M', 'L'].every(c => PIECES[c].every(d => d.type in (g.supply?.[c] || {})));
+const roomFromUrl = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const boot = d => {
+  if (roomFromUrl) { render(); openJoin(roomFromUrl); return; } // 從邀請連結進來：直接加入房間
+  if (d?.G && fits(d.G)) { G = d.G; view = G.cur; if (G.phase === 'place' && P().hand.length) select(0); render(); }
+  else { render(); drawNames(); $('#dlgSetup').showModal(); }
+};
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

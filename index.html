@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>遊戲庫</title>
+<style>
+:root{
+  --bg:#2b2d31;--card:#313338;--line:#45474e;--ink:#f2f3f5;--mute:#a7abb3;--hover:#3a3c42;
+  --pink:#e8559a;--blue:#4aa8ff;--orange:#ff8a4c;--green:#45c38a;--purple:#b57bff;--yellow:#f2c94c;
+  color-scheme:dark;
+}
+:root.light{--bg:#f4f4f6;--card:#ffffff;--line:#dcdde1;--ink:#1d1e22;--mute:#6a6e76;--hover:#f0f0f3;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+a{color:inherit}
+.top{position:fixed;top:14px;right:18px;display:flex;gap:6px;z-index:5}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{background:var(--hover)}
+.icon-btn svg{width:22px;height:22px}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;max-width:1200px;margin:0 auto;padding:64px 28px 40px;min-height:100vh}
+.side{position:sticky;top:0;align-self:end;padding-bottom:20px;height:fit-content}
+.side h1{font-size:56px;line-height:1;margin:0 0 18px;letter-spacing:-1px;font-weight:900}
+.side .tagline{font-size:17px;font-weight:700;margin:0 0 12px}
+.side .meta{color:var(--mute);font-size:14px;margin:6px 0}
+.side .meta b{color:var(--ink)}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;transition:transform .15s,border-color .15s}
+.card:hover{border-color:#6b6e76;transform:translateY(-2px)}
+.card .main{display:block;text-decoration:none;padding:18px 20px 20px;border-radius:16px}
+.card a.main:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.art{height:170px;display:grid;place-items:center;margin-top:18px}
+.art svg{max-height:150px;max-width:100%}
+.row{display:flex;align-items:baseline;gap:10px;margin-top:12px}
+.row h2{font-size:19px;margin:0;font-weight:800}
+.row .ppl{margin-left:auto;color:var(--mute);font-size:15px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.row .ppl svg{width:15px;height:15px}
+.desc{color:var(--mute);margin:4px 0 0;font-size:15px}
+.badges{position:absolute;top:12px;right:12px;display:flex;gap:2px;z-index:2}
+.badges .bot{width:34px;height:34px;display:grid;place-items:center;color:var(--mute)}
+.badges .bot svg,.badges .icon-btn svg{width:19px;height:19px}
+.badges .icon-btn{width:34px;height:34px;color:var(--mute)}
+.pop{position:absolute;top:50px;left:16px;right:16px;background:var(--hover);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.pop[hidden]{display:none}
+.soon{border:2px dashed var(--mute);background:transparent;opacity:.75}
+.soon:hover{transform:none;border-color:var(--mute)}
+.soon .main{cursor:default}
+.soon .art svg{opacity:.5}
+.tip{position:relative}
+.tip:hover::after,.tip:focus-visible::after{content:attr(data-tip);position:absolute;top:100%;right:0;margin-top:4px;background:#111;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap}
+@media(max-width:760px){
+  .wrap{grid-template-columns:1fr;padding:64px 16px 32px;gap:20px}
+  .side{position:static;align-self:start;padding:0}
+  .side h1{font-size:44px}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="icon-btn tip" id="btnTheme" type="button" aria-label="切換為淺色模式" data-tip="切換淺色／深色"></button>
+</div>
+
+<div class="wrap">
+  <aside class="side">
+    <h1 id="siteName"></h1>
+    <p class="tagline" id="siteTag"></p>
+    <p class="meta">由 <b id="siteBy"></b> 與 <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a> 共同製作</p>
+    <p class="meta" id="siteCount"></p>
+  </aside>
+  <main>
+    <ul class="grid" id="grid"></ul>
+  </main>
+</div>
+
+<script>
+// ====== 網站設定：改這裡就好 ======
+const SITE = {
+  name: '遊戲庫',
+  tagline: '和朋友一起玩的網頁遊戲。',
+  by: '我',
+};
+
+// ====== 遊戲清單：新增遊戲時，複製一段 { ... } 貼在下面改內容 ======
+// url：遊戲網址 / players：人數 / ai：可不可以加電腦玩家
+// short：卡片上的一句話介紹 / about：點 ⓘ 看到的說明 / art：卡片圖（下面 ART 裡的名字）
+// soon: true 代表還在做，卡片不能點
+const GAMES = [
+  {
+    name: '方塊樂園',
+    url: './blocks/',
+    players: '2–4',
+    ai: true,
+    short: '拼方塊、蓋園區，填滿就能放雕像。',
+    about: '輪流把形狀不同的方塊放進自己的園區，蓋住圖示就能拿新方塊或擴建區塊板。填滿一塊區塊板可以拿雕像，最後比方塊和雕像的總分。可以開房間用不同裝置一起玩。',
+    art: 'blocks',
+  },
+  {
+    name: '下一款遊戲',
+    players: '?',
+    short: '製作中，敬請期待。',
+    art: 'soon',
+    soon: true,
+  },
+];
+
+// ====== 卡片圖 ======
+const ART = {
+  blocks: `<svg viewBox="0 0 200 150" aria-hidden="true">
+    <g stroke="var(--bg)" stroke-width="3">
+      ${[[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2],[0,3],[1,3],[2,3],[3,3]].map(([x,y])=>`<rect x="${40+x*30}" y="${15+y*30}" width="30" height="30" rx="4" fill="#efe6cf" opacity=".9"/>`).join('')}
+      <path d="M40 15h60v30h-30v30h-30z" fill="var(--green)"/>
+      <path d="M100 15h60v30h-30v30h-30z" fill="var(--blue)"/>
+      <path d="M40 75h30v60h-30z" fill="var(--orange)"/>
+      <path d="M100 75h30v30h30v30h-60z" fill="var(--orange)"/>
+    </g>
+    <circle cx="85" cy="120" r="9" fill="#5b4a3a"/>
+    <path d="M150 52l8 12h-16z" fill="var(--yellow)" transform="translate(0 10)"/>
+  </svg>`,
+  soon: `<svg viewBox="0 0 200 150" aria-hidden="true" fill="none" stroke="var(--mute)" stroke-width="4" stroke-linecap="round">
+    <rect x="60" y="30" width="80" height="80" rx="14" stroke-dasharray="10 9"/>
+    <path d="M100 52v36M82 70h36"/>
+  </svg>`,
+};
+
+// ====== 圖示 ======
+const ICON = {
+  person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+  bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+};
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = s => document.querySelector(s);
+
+$('#siteName').textContent = SITE.name;
+$('#siteTag').textContent = SITE.tagline;
+$('#siteBy').textContent = SITE.by;
+document.title = SITE.name;
+const ready = GAMES.filter(g => !g.soon).length;
+$('#siteCount').textContent = `目前有 ${ready} 款遊戲`;
+
+$('#grid').innerHTML = GAMES.map((g, i) => `
+  <li class="card ${g.soon ? 'soon' : ''}">
+    <div class="badges">
+      ${g.ai ? `<span class="bot tip" tabindex="0" data-tip="可加入電腦玩家" aria-label="可加入電腦玩家">${ICON.bot}</span>` : ''}
+      ${g.about ? `<button class="icon-btn" type="button" data-info="${i}" aria-label="關於 ${esc(g.name)}" aria-expanded="false">${ICON.info}</button>` : ''}
+    </div>
+    ${g.about ? `<div class="pop" id="pop${i}" hidden>${esc(g.about)}</div>` : ''}
+    <${g.soon ? 'div' : `a href="${esc(g.url)}"${/^https?:/.test(g.url) ? ' target="_blank" rel="noopener"' : ''}`} class="main">
+      <div class="art">${ART[g.art] || ART.soon}</div>
+      <div class="row"><h2>${esc(g.name)}</h2><span class="ppl" aria-label="${esc(g.players)} 位玩家">${ICON.person}${esc(g.players)}</span></div>
+      <p class="desc">${esc(g.short)}</p>
+    </${g.soon ? 'div' : 'a'}>
+  </li>`).join('');
+
+// ⓘ 說明：點一下打開，再點或點別的地方關掉
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-info]');
+  document.querySelectorAll('.pop').forEach(p => { if (!b || p.id !== 'pop' + b.dataset.info) p.hidden = true; });
+  document.querySelectorAll('[data-info]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+  if (b) { const p = $('#pop' + b.dataset.info); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.pop').forEach(p => p.hidden = true); });
+
+// 深色／淺色
+let light = false;
+try { light = localStorage.getItem('hub-theme') === 'light'; } catch {}
+function applyTheme() {
+  document.documentElement.classList.toggle('light', light);
+  $('#btnTheme').innerHTML = light ? ICON.moon : ICON.sun;
+  $('#btnTheme').setAttribute('aria-label', light ? '切換為深色模式' : '切換為淺色模式');
+}
+$('#btnTheme').onclick = () => { light = !light; try { localStorage.setItem('hub-theme', light ? 'light' : 'dark'); } catch {} applyTheme(); };
+applyTheme();
+</script>
+</body>
+</html>
