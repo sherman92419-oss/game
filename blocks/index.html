@@ -23,10 +23,44 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
 #mid{grid-column:2;grid-row:1 / span 2}
 .seat[data-i="0"]{grid-column:1;grid-row:1}.seat[data-i="1"]{grid-column:3;grid-row:1}
 .seat[data-i="2"]{grid-column:1;grid-row:2}.seat[data-i="3"]{grid-column:3;grid-row:2}
-@media(max-width:1000px){#table{grid-template-columns:minmax(0,1fr)}#mid,.seat[data-i]{grid-column:1;grid-row:auto}#mid{order:9}}
+@media(max-width:1000px){
+ #table{grid-template-columns:minmax(0,1fr);padding:0 10px 16px;gap:10px}
+ .seat[data-i]{grid-column:1;grid-row:auto;order:2}
+ /* 手機：最上面是板塊供應區，接著是自己的公園，再來是其他玩家，最後是雕像、圖示、紀錄 */
+ #mid{display:contents}
+ #supplyPanel{order:0}
+ .seat[data-i].focus{order:1}
+ #mid .extra{order:3}
+ .panel+.panel{margin-top:0}
+ /* 供應區每一類改成橫向滑動，高度變矮 */
+ #supply .row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+ #supply .pick{flex:none}
+ #supply .cat{margin-bottom:6px}
+ .panel{padding:10px 12px}
+ /* 頂端：標題和按鈕同一排，狀態文字在下面一排 */
+ header{display:grid;grid-template-columns:1fr auto auto;padding:8px 12px;gap:6px 8px}
+ header h1{font-size:22px}
+ #status{grid-column:1 / -1;order:9;text-align:left;font-size:15px;line-height:1.4}
+ /* 供應區可以折疊：放板塊時自動折成一行，拿板塊時自動展開 */
+ #supplyHd{cursor:pointer;margin:0;user-select:none}
+ #supplyPanel #supplyHd .chev{display:block;margin-left:auto;color:var(--mute);transition:transform .15s}
+ #supplyPanel.fold #supplyHd .chev{transform:rotate(-90deg)}
+ #supplyPanel.fold #supply{display:none}
+ #supplyPanel:not(.fold) #supplyHd{margin-bottom:8px}
+ #supplyPanel.fold #supplySum{display:block;color:var(--mute);font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #supply .pick{min-width:44px;padding:3px 4px;gap:1px;font-size:11px;line-height:1.25}
+ #supply .mini i{width:8px;height:8px}
+ #supply .cat h3{margin-bottom:4px;font-size:12px}
+}
 .seat{background:var(--seat);border-radius:14px;padding:12px;border:3px solid transparent}
 .seat.cur{border-color:var(--acc);background:#3c3946}
-.seat .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.seat .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px;cursor:pointer;border-radius:10px;user-select:none}
+.seat .hd:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.seat .chev{flex:none;color:var(--mute);transition:transform .15s}
+.seat.fold .chev{transform:rotate(-90deg)}
+.seat.fold .parkBox,.seat.fold .inv{display:none}
+.seat.fold .hd{margin-bottom:0}
+.seat.fold{padding:8px 12px}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;color:#fff;flex:none}
 .seat .nm{font-weight:700;font-size:16px}
 .seat small{display:block;color:var(--mute);font-size:13px}
@@ -36,6 +70,8 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
 .park{position:relative;flex:none}
 .panel{background:var(--seat);border-radius:14px;padding:12px 14px}
 .panel h2{font-size:15px;margin:0 0 8px}
+#supplyHd{display:flex;align-items:center;gap:8px}
+#supplyHd .chev,#supplySum{display:none}
 .panel+.panel{margin-top:12px}
 .cat{margin-bottom:10px}
 .cat h3{font-size:13px;margin:0 0 6px;color:var(--mute);font-weight:700;display:flex;align-items:center;gap:6px}
@@ -189,10 +225,10 @@ body.onScreen{overflow:hidden}
 </header>
 <main id="table">
  <div id="mid">
-  <section class="panel"><h2>板塊供應區</h2><div id="supply"></div></section>
-  <section class="panel"><h2>完成獎勵（雕像）</h2><div class="row" id="statues"></div></section>
-  <section class="panel"><h2>圖示</h2><div class="legend" id="legend"></div></section>
-  <section class="panel"><h2>紀錄</h2><ol id="log" reversed></ol></section>
+  <section class="panel" id="supplyPanel"><h2 id="supplyHd"><span>板塊供應區</span><span id="supplySum"></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h2><div id="supply"></div></section>
+  <section class="panel extra"><h2>完成獎勵（雕像）</h2><div class="row" id="statues"></div></section>
+  <section class="panel extra"><h2>圖示</h2><div class="legend" id="legend"></div></section>
+  <section class="panel extra"><h2>紀錄</h2><ol id="log" reversed></ol></section>
  </div>
 </main>
 <footer id="dock">
@@ -429,6 +465,7 @@ function newGame(names, ai = []) {
   const n = names.length;
   G = {
     players: names.map((nm, i) => ({ name: nm, ai: !!ai[i], color: COLORS[i], grid: {}, boards: [], hand: [], pieces: {}, statues: [], placed: false })),
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), // 每一局的編號（座位折疊用）
     cur: 0, phase: 'place', queue: [], finalRound: false, endAt: null, log: [], uid: 1,
     supply: { S: {}, M: {}, L: {} }, statues: [...CONFIG.statuesByN[n]], statueSet: [...CONFIG.statuesByN[n]],
     pool: [], picked: null,
@@ -580,8 +617,23 @@ function mini(cells, cat, cls = '') {
 function miniBoard(icons, s = 15) {
   return `<div class="mb" style="grid-template-columns:repeat(4,${s}px)">${icons.map(k => `<i style="width:${s}px;height:${s}px">${k ? ico(k, s - 2) : ''}</i>`).join('')}</div>`;
 }
+// 手機上的供應區折疊：輪到自己拿板塊時展開，輪到自己放板塊時折起來；玩家點標題可以自己切換
+let supplyFold = false, supplyKey = '';
+function syncSupplyFold() {
+  if (!G || !mobile()) { supplyFold = false; supplyKey = ''; return; }
+  const k = `${G.cur}|${G.phase}|${G.queue.length}`;
+  if (k === supplyKey) return; supplyKey = k;
+  supplyFold = !(G.phase === 'reward' && human()); // 只有輪到自己拿板塊時展開
+}
 function renderSupply() {
   const want = G?.phase === 'reward' ? G.queue[0] : null, ok = want ? allowed(want) : [];
+  syncSupplyFold();
+  $('#supplyPanel').classList.toggle('fold', supplyFold);
+  $('#supplyHd').setAttribute('aria-expanded', String(!supplyFold));
+  if (G) {
+    const cnt = c => Object.values(G.supply[c]).reduce((a, v) => a + (Array.isArray(v) ? v.length : v), 0);
+    $('#supplySum').textContent = `小型 ${cnt('S')}・低等級 ${cnt('M')}・高等級 ${cnt('L')}・公用 ${G.pool.length}`;
+  }
   $('#supply').innerHTML = ['S', 'M', 'L'].map(cat => `<div class="cat"><h3 class="ch">${ico(cat, 20)} ${CAT_NAME[cat]}板塊（${ICONS[cat].tool}）</h3><div class="row">${PIECES[cat].map(d => {
     const v = G ? G.supply[cat][d.type] : (cat === 'S' ? d.count : d.values);
     const left = Array.isArray(v) ? v.length : v, top = Array.isArray(v) ? v[0] : 0;
@@ -615,21 +667,63 @@ function buildSeats() {
   seats = G ? G.players.map((p, i) => {
     const s = document.createElement('section'); s.className = 'seat'; s.dataset.i = i;
     s.innerHTML = '<div class="hd"></div><div class="parkBox"><div class="park"></div></div><div class="inv"></div>';
+    const hd = s.querySelector('.hd');
+    hd.onclick = () => toggleFold(i);
+    hd.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleFold(i); } };
     $('#table').appendChild(s); return s;
   }) : [];
 }
+// ====== 座位折疊（點頭像或名字）與手機排序 ======
+const mobile = () => matchMedia('(max-width:1000px)').matches;
+// 「自己」的座位：聯機時是自己坐的位置；同一台裝置時是輪到的人
+const focusSeat = () => net.role ? net.seat : G.cur;
+let folded = new Set(), foldKey = '', foldCur = -1, scrollKey = '';
+function syncFolds() {
+  const key = G.id || G.players.map(p => p.name).join('|');
+  const f = focusSeat();
+  if (key !== foldKey) {
+    // 新的一局：手機上只展開自己，其他人折起來；電腦上全部展開
+    foldKey = key; foldCur = G.cur;
+    folded = new Set(mobile() ? G.players.map((_, i) => i).filter(i => i !== f) : []);
+  } else if (G.cur !== foldCur) {
+    foldCur = G.cur;
+    if (!net.role && mobile()) folded = new Set(G.players.map((_, i) => i).filter(i => i !== f)); // 同一台裝置：換人時跟著換
+    if (human()) folded.delete(G.cur); // 輪到自己時一定展開
+  }
+}
+function toggleFold(i) {
+  folded.has(i) ? folded.delete(i) : folded.add(i);
+  renderSeats();
+}
+// 手機上輪到自己時，自動捲到要操作的地方
+function autoScroll() {
+  if (!mobile() || !human() || G.phase === 'over') return;
+  const t = G.phase === 'reward' ? G.queue[0] : 'place';
+  const k = `${G.cur}|${G.log.length}|${t}|${G.picked}`;
+  if (k === scrollKey) return; scrollKey = k;
+  // 供應區和自己的公園都在最上面，捲回頂端就能同時看到狀態文字；選擴建位置時才捲到公園
+  const toPark = G.phase === 'reward' && t === 'B' && G.picked != null;
+  requestAnimationFrame(() => toPark ? seats[G.cur]?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : window.scrollTo({ top: 0, behavior: 'smooth' }));
+}
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function renderSeats() {
   if (!G) return;
   if (seats.length !== G.players.length) buildSeats();
+  syncFolds();
   cellEls = {};
+  const f = focusSeat();
   G.players.forEach((p, i) => {
-    const s = seats[i], cur = i === G.cur && G.phase !== 'over';
-    s.classList.toggle('cur', cur);
-    s.querySelector('.hd').innerHTML = `<span class="av" style="background:${p.color}">${esc(initial(p, i))}</span><div><div class="nm">${esc(p.name)}${p.ai ? `<span class="tag ai">${p.dropped ? '斷線・電腦代打' : '電腦'}</span>` : ''}${net.role && i === net.seat ? '<span class="tag me">你</span>' : ''}${cur ? '<span class="tag">回合中</span>' : ''}</div><small>區塊 ${p.boards.filter(b => b.done).length}/${p.boards.length}・手上 ${p.hand.length} 塊・雕像 ${p.statues.length} 個</small></div><span class="sc">${score(p)}</span>`;
-    renderPark(p, cur, s.querySelector('.park'));
-    s.querySelector('.inv').innerHTML = invHTML(p);
+    const s = seats[i], cur = i === G.cur && G.phase !== 'over', fold = folded.has(i);
+    s.classList.toggle('cur', cur); s.classList.toggle('fold', fold); s.classList.toggle('focus', i === f);
+    const hd = s.querySelector('.hd');
+    hd.setAttribute('role', 'button'); hd.tabIndex = 0;
+    hd.setAttribute('aria-expanded', String(!fold)); hd.setAttribute('aria-label', `${p.name}，點一下${fold ? '展開' : '折疊'}公園`);
+    hd.innerHTML = CHEV + `<span class="av" style="background:${p.color}">${esc(initial(p, i))}</span><div><div class="nm">${esc(p.name)}${p.ai ? `<span class="tag ai">${p.dropped ? '斷線・電腦代打' : '電腦'}</span>` : ''}${net.role && i === net.seat ? '<span class="tag me">你</span>' : ''}${cur ? '<span class="tag">回合中</span>' : ''}</div><small>區塊 ${p.boards.filter(b => b.done).length}/${p.boards.length}・手上 ${p.hand.length} 塊・雕像 ${p.statues.length} 個</small></div><span class="sc">${score(p)}</span>`;
+    if (!fold) { renderPark(p, cur, s.querySelector('.park')); s.querySelector('.inv').innerHTML = invHTML(p); }
+    else s.querySelector('.park').innerHTML = '';
   });
   ghost();
+  autoScroll();
 }
 function renderPark(p, mine, el) {
   el.innerHTML = '';
@@ -701,11 +795,14 @@ function confirmPlace() { if (pendOk()) tryPlace(...pend); }
 function userConfirm() { if (pendOk()) act({ t: 'place', i: sel.idx, cells: sel.cells, x: pend[0], y: pend[1] }); }
 function cancelPlace() { pend = null; ghost(); renderStatus(); }
 function renderHand() {
-  const p = G ? P() : null;
+  // 聯機時下方永遠顯示自己手上的板塊；同一台裝置時顯示輪到的人
+  const p = G ? (net.role ? G.players[net.seat] || P() : P()) : null;
   $('#handTitle').textContent = p ? `${p.name} 手上的板塊` : '手上的板塊';
-  const av = $('#dockAv'); av.style.background = p ? p.color : 'var(--seat2)'; av.textContent = p ? initial(p, G.cur) : '';
-  $('#bigSel').innerHTML = sel ? mini(sel.cells, p.hand[sel.idx].cat) : `<span style="color:var(--mute);font-size:13px">${G?.phase === 'reward' ? '先領取獎勵' : '—'}</span>`;
-  $('#hand').innerHTML = p ? p.hand.map((pc, i) => `<button class="pick ${sel?.idx === i ? 'sel' : ''}" data-i="${i}" aria-label="${CAT_NAME[pc.cat]}板塊 ${pc.value} 分"><div class="pc">${mini(pc.cells, pc.cat)}${pc.value ? `<b>${pc.value}</b>` : ''}</div></button>`).join('') : '';
+  const av = $('#dockAv'); av.style.background = p ? p.color : 'var(--seat2)'; av.textContent = p ? initial(p, G.players.indexOf(p)) : '';
+  // 不是自己的回合時不顯示選取（房主那邊的 sel 可能是別人的板塊）
+  const ms = p && p === P() && (!net.role || human()) && sel && p.hand[sel.idx] ? sel : null;
+  $('#bigSel').innerHTML = ms ? mini(ms.cells, p.hand[ms.idx].cat) : `<span style="color:var(--mute);font-size:13px">${G?.phase === 'reward' ? '先領取獎勵' : '—'}</span>`;
+  $('#hand').innerHTML = p ? p.hand.map((pc, i) => `<button class="pick ${ms?.idx === i ? 'sel' : ''}" data-i="${i}" aria-label="${CAT_NAME[pc.cat]}板塊 ${pc.value} 分"><div class="pc">${mini(pc.cells, pc.cat)}${pc.value ? `<b>${pc.value}</b>` : ''}</div></button>`).join('') : '';
 }
 function renderLog() {
   $('#log').innerHTML = G ? G.log.slice(0, 60).map(t => `<li>${esc(t)}</li>`).join('') : '';
@@ -839,6 +936,9 @@ addEventListener('keydown', e => {
   else if (e.key === 'Enter') userConfirm();
   else if (e.key === 'Escape') cancelPlace();
 });
+$('#supplyHd').setAttribute('role', 'button'); $('#supplyHd').tabIndex = 0;
+$('#supplyHd').onclick = () => { if (!mobile()) return; supplyFold = !supplyFold; renderSupply(); };
+$('#supplyHd').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('#supplyHd').click(); } };
 $('#supply').onclick = e => {
   if (e.target.closest('[data-openpool]')) { openPool(); return; }
   const b = e.target.closest('.pick.on'); if (b && human()) act({ t: 'supply', cat: b.dataset.cat, type: b.dataset.type });
