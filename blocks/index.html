@@ -112,15 +112,70 @@ dialog input,dialog select{font:inherit;font-size:16px;padding:8px;border-radius
 .modes button{min-height:44px}
 .sub{color:var(--mute);font-size:14px;margin:14px 0 0}
 dialog label{display:block;margin:10px 0}
-.code{font-size:18px;margin:6px 0 10px}
-.code b{font-size:34px;letter-spacing:6px;margin-left:8px;color:var(--acc)}
-.invite{display:flex;gap:8px;margin-bottom:6px}
-.invite input{flex:1;min-width:0;font-size:13px}
-.seats{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
-.seats li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
-.seats li .k{margin-left:auto;color:var(--mute);font-size:13px}
+/* 首頁與等待室 */
+.screen{position:fixed;inset:0;z-index:40;background:#363840;overflow:auto;display:flex;padding:24px}
+.screen[hidden]{display:none}
+body.onScreen{overflow:hidden}
+.homeIn{margin:auto;width:100%;max-width:1100px;display:grid;grid-template-columns:1fr minmax(0,470px);gap:56px;align-items:center}
+.heroArt{width:min(300px,80%);height:auto;display:block;margin-bottom:22px}
+.bigTitle{font-size:clamp(48px,8vw,84px);line-height:1;letter-spacing:-1px;margin:0 0 16px}
+.byline{color:var(--mute);font-size:18px;margin:0 0 14px}.byline a{color:var(--ink)}
+.tagline{font-size:20px;font-weight:700;margin:0}
+.homeForm{display:grid;gap:14px}
+.me{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.bigAv{width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:36px;font-weight:900;color:#fff}
+.meIn{flex:1;display:grid;gap:6px}
+.meIn label{font-weight:700;color:var(--mute);font-size:15px}
+.meIn small{color:var(--mute);font-size:13px}
+.nameBox{position:relative}
+.nameBox input{width:100%;font:inherit;font-size:18px;padding:12px 52px 12px 16px;border-radius:12px;border:1px solid #50535b;background:#2a2c31;color:var(--ink);min-height:52px}
+.nameBox .ib{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+.ib{background:transparent;min-height:40px;width:40px;padding:0;display:inline-grid;place-items:center;color:var(--mute)}
+.ib:hover{background:#4a4d55;color:var(--ink)}
+.bigBtn{width:100%;min-height:56px;border-radius:12px;font-size:18px;background:#2a2c31;border:1px solid #50535b;display:flex;align-items:center;justify-content:center;gap:8px}
+.bigBtn:hover{background:#40434a}
+.bigBtn.light{background:#e6e7ea;color:#1d1f23;border-color:#e6e7ea}
+.bigBtn.light:hover{background:#fff}
+.bigBtn.light:disabled{background:#80838a;border-color:#80838a;color:#2a2c31;opacity:1}
+.joinRow{display:flex;gap:10px}
+.joinRow input{flex:1;font:inherit;font-size:18px;padding:12px 16px;border-radius:12px;border:1px solid #50535b;background:#2a2c31;color:var(--ink);min-height:56px;letter-spacing:3px;text-transform:uppercase}
+.joinRow input::placeholder{letter-spacing:0;text-transform:none}
+.joinRow .bigBtn{width:auto;padding:0 26px;flex:none}
+.backLink{color:var(--mute);text-align:center;font-size:14px}
+.lobbyIn{margin:auto;width:100%;max-width:650px;display:grid;gap:14px}
+.lobbyTop{display:flex;align-items:center;gap:40px;margin-bottom:18px;flex-wrap:wrap;justify-content:center}
+.qrCol{display:grid;justify-items:center;gap:8px;color:var(--mute)}
+.qr{width:170px;height:170px;padding:0;background:#fff;border-radius:10px;display:grid;place-items:center;overflow:hidden}
+.qr:hover{background:#fff}
+.qr svg{width:100%;height:100%;display:block}
+.qrfail{color:#1d1f23;font-size:13px;line-height:1.5}
+.codeCol{display:grid;gap:4px}
+.codeRow{display:flex;align-items:center;gap:8px}
+.codeRow b{font-size:clamp(48px,10vw,72px);font-weight:900;letter-spacing:2px;line-height:1}
+.muted{color:var(--mute);margin:0}
+.seats{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.seats li{display:flex;align-items:center;gap:12px;border-radius:12px;padding:10px 12px;min-height:56px;background:#2a2c31;font-size:18px;font-weight:700}
+.seats li.empty{background:transparent;border:2px solid #50535b;color:var(--mute)}
+.seats li.empty .lav{border:2px dashed #6a6d75;background:transparent}
+.lav{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:900}
+.lav.ai{background:#5a6170}
+.seats .lr{margin-left:auto;display:flex;gap:4px}
+.seats .tag{margin:0;align-self:center}
+.textBtn{background:transparent;color:var(--mute);justify-self:center;font-weight:400;text-decoration:underline}
+.textBtn:hover{background:transparent;color:var(--ink)}
+@media(max-width:800px){
+ .screen{padding:20px 16px}
+ .homeIn{grid-template-columns:1fr;gap:28px}
+ .heroArt{width:200px;margin-bottom:14px}
+ .bigTitle{font-size:52px;margin-bottom:10px}
+ .byline{font-size:15px}.tagline{font-size:17px}
+ .me{margin-bottom:4px}.bigAv{width:64px;height:64px;font-size:28px}
+ .lobbyTop{gap:20px}
+ .qr{width:140px;height:140px}
+}
 .netmsg{color:var(--mute);min-height:1.3em;font-size:14px}
 .netmsg.err{color:var(--bad)}
+.screen .netmsg{margin:0}.screen .netmsg:empty{display:none}
 #netBar{position:fixed;top:0;left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;padding:6px 14px;border-radius:0 0 10px 10px;z-index:30;font-size:14px}
 .rules li{margin-bottom:6px}
 </style>
@@ -154,38 +209,68 @@ dialog label{display:block;margin:10px 0}
 </footer>
 
 <dialog id="dlgSetup">
- <h2>新遊戲</h2>
- <div class="modes">
-  <button id="btnHost" class="primary">開房間（不同裝置一起玩）</button>
-  <button id="btnJoinOpen">加入房間</button>
- </div>
- <p class="sub">或在這台裝置上輪流玩：</p>
+ <h2>同一台裝置輪流玩</h2>
  <label>玩家人數 <select id="nPlayers"><option>2</option><option>3</option><option selected>4</option></select></label>
  <div class="names" id="names"></div>
- <button id="btnStart">開始</button>
+ <div class="modes"><button id="btnStart" class="primary">開始</button><button id="btnSetupBack">返回</button></div>
 </dialog>
 
-<dialog id="dlgJoin">
- <h2>加入房間</h2>
- <label>你的名字 <input id="joinName" maxlength="12" placeholder="例如：小明"></label>
- <label>房號 <input id="joinCode" maxlength="6" placeholder="房主給你的 4 個字" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px"></label>
- <p class="netmsg" id="joinMsg"></p>
- <div class="modes"><button id="btnJoin" class="primary">加入</button><button id="btnJoinBack">返回</button></div>
-</dialog>
-
-<dialog id="dlgLobby">
- <h2>等待室</h2>
- <div class="code">房號 <b id="lobbyCode">----</b></div>
- <div class="invite" id="lobbyInvite">
-  <input id="lobbyLink" readonly aria-label="邀請連結">
-  <button id="btnCopy">複製邀請連結</button>
+<!-- 首頁：名字、建立房間、輸入房間代碼加入 -->
+<section id="home" class="screen" hidden>
+ <div class="homeIn">
+  <div class="hero">
+   <svg class="heroArt" viewBox="0 0 300 150" aria-hidden="true">
+    <g transform="translate(6 8)"><rect width="88" height="134" rx="12" fill="#1d1f23" stroke="#4a4d55" stroke-width="2"/>
+     <g transform="translate(18 18)"><rect width="24" height="24" rx="3" fill="#5db04e"/><rect x="26" width="24" height="24" rx="3" fill="#5db04e"/><rect y="26" width="24" height="24" rx="3" fill="#5db04e"/></g>
+     <text x="14" y="122" font-size="22" font-weight="900" fill="#5db04e">0</text></g>
+    <g transform="translate(106 8)"><rect width="88" height="134" rx="12" fill="#1d1f23" stroke="#4a4d55" stroke-width="2"/>
+     <g transform="translate(18 18)"><rect width="24" height="24" rx="3" fill="#3c86cf"/><rect x="26" width="24" height="24" rx="3" fill="#3c86cf"/><rect x="26" y="26" width="24" height="24" rx="3" fill="#3c86cf"/><rect x="26" y="52" width="24" height="24" rx="3" fill="#3c86cf"/></g>
+     <text x="14" y="122" font-size="22" font-weight="900" fill="#3c86cf">7</text></g>
+    <g transform="translate(206 8)"><rect width="88" height="134" rx="12" fill="#1d1f23" stroke="#4a4d55" stroke-width="2"/>
+     <g transform="translate(6 18)"><rect width="24" height="24" rx="3" fill="#e2702c"/><rect x="26" width="24" height="24" rx="3" fill="#e2702c"/><rect x="52" width="24" height="24" rx="3" fill="#e2702c"/><rect x="26" y="26" width="24" height="24" rx="3" fill="#e2702c"/><rect x="26" y="52" width="24" height="24" rx="3" fill="#e2702c"/></g>
+     <text x="14" y="122" font-size="22" font-weight="900" fill="#e2702c">8</text></g>
+   </svg>
+   <h1 class="bigTitle">方塊樂園</h1>
+   <p class="byline">原創網頁桌遊，和 <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a> 一起製作</p>
+   <p class="tagline">拼方塊、蓋園區，填滿就能放雕像。</p>
+  </div>
+  <div class="homeForm">
+   <div class="me">
+    <span class="bigAv" id="homeAv" aria-hidden="true">?</span>
+    <div class="meIn">
+     <label for="homeName">你的名字</label>
+     <div class="nameBox"><input id="homeName" maxlength="12" autocomplete="nickname"><button type="button" id="btnDice" class="ib" aria-label="換一個隨機名字"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/></svg></button></div>
+     <small>最多 12 個字，中英文都可以</small>
+    </div>
+   </div>
+   <button id="btnHost" class="bigBtn light">建立房間</button>
+   <div class="joinRow"><input id="joinCode" maxlength="6" placeholder="房間代碼" aria-label="房間代碼" autocapitalize="characters" autocomplete="off"><button id="btnJoin" class="bigBtn">加入</button></div>
+   <p class="netmsg" id="joinMsg"></p>
+   <button id="btnLocal" class="bigBtn">同一台裝置輪流玩</button>
+   <button id="btnRulesHome" class="bigBtn">玩法說明</button>
+   <a class="backLink" href="../">← 回遊戲庫</a>
+  </div>
  </div>
- <label id="lobbyNameRow">你的名字 <input id="hostName" maxlength="12"></label>
- <label id="lobbyNRow">玩家人數 <select id="lobbyN"><option>2</option><option>3</option><option selected>4</option></select></label>
- <ul class="seats" id="lobbySeats"></ul>
- <p class="netmsg" id="lobbyMsg"></p>
- <div class="modes"><button id="btnLobbyStart" class="primary">開始遊戲</button><button id="btnLobbyLeave">離開房間</button></div>
-</dialog>
+</section>
+
+<!-- 等待室：QR 碼、房間代碼、座位 -->
+<section id="lobby" class="screen" hidden>
+ <div class="lobbyIn">
+  <div class="lobbyTop">
+   <div class="qrCol"><button type="button" id="qrBox" class="qr" aria-label="點一下複製邀請連結"></button><small>點一下複製連結</small></div>
+   <div class="codeCol">
+    <div class="codeRow"><b id="lobbyCode">····</b><button type="button" id="btnCopyCode" class="ib" aria-label="複製房間代碼"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
+    <span class="muted">掃描或輸入代碼加入</span>
+   </div>
+  </div>
+  <ul class="seats" id="lobbySeats"></ul>
+  <button id="btnAddAI" class="bigBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/></svg> 加入電腦</button>
+  <button id="btnLobbyStart" class="bigBtn light">開始遊戲</button>
+  <p class="muted" id="lobbyNote"></p>
+  <p class="netmsg" id="lobbyMsg"></p>
+  <button id="btnLobbyLeave" class="textBtn">離開房間</button>
+ </div>
+</section>
 
 <div id="netBar" hidden></div>
 
@@ -338,7 +423,7 @@ function parseBoard(s) { const a = [...s.replace(/[\s/]/g, '')].map(c => CH[c] ?
 let G = null, sel = null, hover = null, view = 0, cellEls = {};
 let pend = null; // 預覽中的位置 [x, y]，按「確定放置」才真的放下
 // 聯機狀態：role = null（同一台裝置）、'host'（房主）、'client'（加入的人）；seat = 自己坐第幾位
-const net = { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], started: false, name: '' };
+const net = { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], ai: [], started: false, name: '' };
 
 function newGame(names, ai = []) {
   const n = names.length;
@@ -815,26 +900,73 @@ function netBar(text) { const b = $('#netBar'); b.hidden = !text; b.textContent 
 function inviteLink() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', net.code); return u.toString(); }
 function netReset() {
   try { net.peer?.destroy(); } catch {}
-  Object.assign(net, { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], started: false });
+  Object.assign(net, { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], ai: [], started: false });
   netBar('');
+}
+
+// ====== 畫面切換：首頁、等待室、遊戲 ======
+function showScreen(name) {
+  $('#home').hidden = name !== 'home';
+  $('#lobby').hidden = name !== 'lobby';
+  document.body.classList.toggle('onScreen', !!name);
+  if (name) window.scrollTo(0, 0);
+}
+
+// ---- 名字與頭像 ----
+const NAME_A = ['快樂', '勇敢', '迷糊', '閃亮', '安靜', '飛快', '慵懶', '好奇', '幸運', '認真', '愛笑', '神秘'];
+const NAME_B = ['工頭', '怪手', '水泥匠', '推車手', '磚塊', '鷹架', '測量員', '小工', '設計師', '吊車', '油漆工', '園丁'];
+const randName = () => NAME_A[Math.floor(Math.random() * NAME_A.length)] + NAME_B[Math.floor(Math.random() * NAME_B.length)];
+const nameColor = s => COLORS[[...String(s)].reduce((a, c) => a + c.codePointAt(0), 0) % COLORS.length];
+const firstChar = s => [...String(s || '?')][0];
+function myName() { return cleanName($('#homeName').value) || '玩家'; }
+function saveName() { try { localStorage.setItem('fkly-name', myName()); } catch {} }
+function paintAvatar() { const n = myName(), av = $('#homeAv'); av.textContent = firstChar(n); av.style.background = nameColor(n); }
+(() => { let n = ''; try { n = localStorage.getItem('fkly-name') || ''; } catch {} $('#homeName').value = cleanName(n) || randName(); paintAvatar(); })();
+$('#homeName').oninput = () => { paintAvatar(); saveName(); };
+$('#btnDice').onclick = () => { $('#homeName').value = randName(); paintAvatar(); saveName(); };
+
+// ---- QR 碼（掃描加入）----
+const QR_JS = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+let qrLib = null;
+function loadQR() {
+  if (qrLib) return qrLib;
+  qrLib = new Promise((ok, bad) => {
+    if (window.qrcode) return ok(window.qrcode);
+    const s = document.createElement('script'); s.src = QR_JS;
+    s.onload = () => window.qrcode ? ok(window.qrcode) : bad(new Error('no qrcode'));
+    s.onerror = () => { qrLib = null; bad(new Error('load failed')); };
+    document.head.appendChild(s);
+  });
+  return qrLib;
+}
+async function drawQR(text) {
+  const box = $('#qrBox');
+  try {
+    const qrcode = await loadQR(), q = qrcode(0, 'M');
+    q.addData(text); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  } catch { box.innerHTML = '<span class="qrfail">QR 碼載入失敗<br>點這裡複製連結</span>'; }
+}
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); netMsg('#lobbyMsg', okMsg); }
+  catch { prompt('複製這段文字：', text); }
 }
 
 // ---- 房主 ----
 async function hostRoom() {
-  netReset();
-  $('#dlgSetup').close(); $('#dlgEnd').close();
-  net.role = 'host'; net.seat = 0; net.name = cleanName($('#pn0')?.value) || '房主';
-  $('#hostName').value = net.name;
-  $('#lobbyCode').textContent = '…'; $('#lobbyLink').value = '';
-  renderLobby(); $('#dlgLobby').showModal();
+  netReset(); saveName();
+  $('#dlgEnd').close();
+  net.role = 'host'; net.seat = 0; net.name = myName(); net.ai = [];
+  $('#lobbyCode').textContent = '····'; $('#qrBox').innerHTML = '';
+  showScreen('lobby'); renderLobby();
   netMsg('#lobbyMsg', '正在建立房間…');
   let PeerC; try { PeerC = await loadPeer(); } catch { netMsg('#lobbyMsg', '聯機元件載入失敗，檢查網路後再試一次', true); return; }
   const tryOpen = (left) => {
     const code = newCode(), peer = new PeerC(PEER_PREFIX + code);
     peer.on('open', () => {
       net.peer = peer; net.code = code;
-      $('#lobbyCode').textContent = code; $('#lobbyLink').value = inviteLink();
-      netMsg('#lobbyMsg', '把房號或邀請連結傳給朋友，人到齊後按「開始遊戲」。空位會由電腦補上。');
+      $('#lobbyCode').textContent = code; drawQR(inviteLink());
+      netMsg('#lobbyMsg', '');
       renderLobby();
     });
     peer.on('connection', conn => hostAccept(conn));
@@ -851,15 +983,17 @@ function hostAccept(conn) {
   conn.on('close', () => hostDrop(conn));
   conn.on('error', () => hostDrop(conn));
 }
+const seatCount = () => 1 + net.conns.length + net.ai.length;
 function hostData(conn, d) {
   if (!d || typeof d !== 'object') return;
   if (d.type === 'hello') {
     const name = cleanName(d.name) || '玩家';
     if (!net.started) {
-      const humans = 1 + net.conns.length;
-      if (humans >= 4) { conn.send({ type: 'reject', why: '房間已滿（最多 4 人）' }); setTimeout(() => conn.close(), 300); return; }
+      if (seatCount() >= 4) {
+        if (!net.ai.length) { conn.send({ type: 'reject', why: '房間已滿（最多 4 人）' }); setTimeout(() => conn.close(), 300); return; }
+        net.ai.pop(); // 有真人要進來時，先讓出一個電腦的位置
+      }
       conn.name = name; net.conns.push(conn);
-      if (+$('#lobbyN').value < humans + 1) $('#lobbyN').value = String(humans + 1);
       renderLobby(); lobbyBroadcast();
     } else {
       // 遊戲中：同名的斷線玩家可以回來接手
@@ -873,6 +1007,7 @@ function hostData(conn, d) {
     }
     return;
   }
+  if (d.type === 'rename' && !net.started && net.conns.includes(conn)) { conn.name = cleanName(d.name) || conn.name; renderLobby(); lobbyBroadcast(); return; }
   if (d.type === 'act' && net.started && net.conns.includes(conn)) applyAct(d.a, conn.seat);
 }
 function hostDrop(conn) {
@@ -882,31 +1017,48 @@ function hostDrop(conn) {
   const p = G?.players[conn.seat];
   if (p && !p.ai) { p.ai = true; p.dropped = true; log(`${p.name} 斷線了，先由電腦代打（用同一個名字重新加入可以接手）`); render(); }
 }
+// 座位：房主、加入的人、電腦，最多 4 位
 function lobbySeats() {
-  const n = +$('#lobbyN').value;
-  const seats = [{ name: net.name, kind: '房主' }, ...net.conns.map(c => ({ name: c.name, kind: '玩家' }))];
-  for (let i = seats.length; i < n; i++) seats.push({ name: '電腦 ' + (i + 1), kind: '電腦' });
-  return seats.slice(0, Math.max(n, seats.length));
+  return [
+    { name: net.name, kind: 'host' },
+    ...net.conns.map(c => ({ name: c.name, kind: 'net' })),
+    ...net.ai.map(n => ({ name: n, kind: 'ai' })),
+  ];
 }
+const ICON_CROWN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f2c94c" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+const ICON_PEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+const ICON_BOT = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/></svg>';
+const ICON_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let lobbyView = [];
 function renderLobby(seats) {
   const host = net.role === 'host';
-  seats = seats || (host ? lobbySeats() : []);
-  $('#lobbyInvite').hidden = !host || !net.code;
-  $('#lobbyNameRow').hidden = $('#lobbyNRow').hidden = !host;
-  $('#btnLobbyStart').hidden = !host; $('#btnLobbyStart').disabled = !net.code;
-  $('#lobbySeats').innerHTML = seats.map((s, i) => `<li><span class="av" style="background:${COLORS[i]}">${i + 1}</span><span>${esc(s.name)}</span><span class="k">${esc(s.kind)}</span></li>`).join('');
+  seats = seats || (host ? lobbySeats() : lobbyView);
+  const rows = seats.map((s, i) => {
+    const me = host ? i === 0 : s.you;
+    const av = s.kind === 'ai' ? `<span class="lav ai">${ICON_BOT}</span>` : `<span class="lav" style="background:${nameColor(s.name)}">${esc(firstChar(s.name))}</span>`;
+    return `<li class="${me ? 'me' : ''}">${av}<span class="ln">${esc(s.name)}</span>${s.kind === 'host' ? ICON_CROWN : ''}${me ? '<span class="tag me">你</span>' : ''}` +
+      `<span class="lr">${me ? `<button type="button" class="ib" data-rename="1" aria-label="改名字">${ICON_PEN}</button>` : ''}` +
+      `${host && s.kind === 'ai' ? `<button type="button" class="ib" data-kick="${i - 1 - net.conns.length}" aria-label="移除 ${esc(s.name)}">${ICON_X}</button>` : ''}</span></li>`;
+  });
+  for (let i = seats.length; i < 4; i++) rows.push('<li class="empty"><span class="lav"></span><span class="ln">空位</span></li>');
+  $('#lobbySeats').innerHTML = rows.join('');
+  $('#btnAddAI').hidden = !host; $('#btnAddAI').disabled = seats.length >= 4;
+  $('#btnLobbyStart').hidden = !host;
+  $('#btnLobbyStart').disabled = !net.code || seats.length < 2;
+  $('#lobbyNote').textContent = host
+    ? (seats.length < 2 ? '至少要 2 位玩家才能開始，可以等朋友加入或加入電腦。' : '人到齊後按「開始遊戲」。')
+    : '等房主開始遊戲…';
 }
 function lobbyBroadcast() {
   const seats = lobbySeats();
-  net.conns.forEach((c, i) => c.open && c.send({ type: 'lobby', code: net.code, seats: seats.map((s, k) => ({ ...s, kind: k === i + 1 ? '你' : s.kind })) }));
+  net.conns.forEach((c, i) => c.open && c.send({ type: 'lobby', code: net.code, seats: seats.map((s, k) => ({ ...s, you: k === i + 1 })) }));
 }
 function hostStart() {
-  const seats = lobbySeats();
-  net.name = cleanName($('#hostName').value) || '房主'; seats[0].name = net.name;
+  const seats = lobbySeats(); if (seats.length < 2) return;
   net.conns.forEach((c, i) => c.seat = i + 1);
   net.started = true;
-  $('#dlgLobby').close();
-  newGame(seats.map(s => s.name), seats.map(s => s.kind === '電腦'));
+  showScreen(null);
+  newGame(seats.map(s => s.name), seats.map(s => s.kind === 'ai'));
   net.conns.forEach(c => c.open && c.send({ type: 'start', seat: c.seat }));
   netBroadcast();
 }
@@ -918,38 +1070,39 @@ function netBroadcast() {
 
 // ---- 加入的人 ----
 async function joinRoom() {
-  const name = cleanName($('#joinName').value), code = $('#joinCode').value.trim().toUpperCase();
-  if (!name) { netMsg('#joinMsg', '先輸入你的名字', true); return; }
-  if (!/^[A-Z0-9]{4,6}$/.test(code)) { netMsg('#joinMsg', '房號是 4 個英文字母或數字', true); return; }
-  try { localStorage.setItem('fkly-name', name); } catch {}
+  const name = myName(), code = $('#joinCode').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,6}$/.test(code)) { netMsg('#joinMsg', '房間代碼是 4 個英文字母或數字', true); $('#joinCode').focus(); return; }
+  saveName();
   netReset(); net.role = 'client'; net.name = name; net.code = code;
   netMsg('#joinMsg', '連線中…'); $('#btnJoin').disabled = true;
   let PeerC; try { PeerC = await loadPeer(); } catch { netMsg('#joinMsg', '聯機元件載入失敗，檢查網路後再試一次', true); $('#btnJoin').disabled = false; return; }
   const peer = new PeerC(); net.peer = peer;
-  const fail = text => { netMsg('#joinMsg', text, true); $('#btnJoin').disabled = false; };
+  const fail = text => { if (net.role !== 'client' || net.started) return; netMsg('#joinMsg', text, true); $('#btnJoin').disabled = false; };
   const timer = setTimeout(() => { if (!net.host?.open) fail('連不上房間，確認房主還開著網頁，再試一次'); }, 15000);
   peer.on('error', e => fail(PEER_ERR[e.type] || '連線出了問題：' + e.type));
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true }); net.host = conn;
     conn.on('open', () => { clearTimeout(timer); conn.send({ type: 'hello', name }); });
     conn.on('data', clientData);
-    conn.on('close', () => { if (net.role === 'client') { netBar('跟房主的連線中斷了。重新整理後用同一個名字加入，可以接手你的位置'); } });
+    conn.on('close', () => { if (net.role === 'client') netBar('跟房主的連線中斷了。重新整理後用同一個名字加入，可以接手你的位置'); });
   });
 }
 let poolShownAt = '';
 function clientData(d) {
   if (!d || typeof d !== 'object') return;
-  if (d.type === 'reject') { netMsg('#joinMsg', d.why || '無法加入', true); $('#btnJoin').disabled = false; netReset(); return; }
+  if (d.type === 'reject') { netReset(); showScreen('home'); netMsg('#joinMsg', String(d.why || '無法加入').slice(0, 40), true); $('#btnJoin').disabled = false; return; }
   if (d.type === 'lobby') {
-    $('#btnJoin').disabled = false; $('#dlgJoin').close(); $('#dlgSetup').close(); $('#dlgEnd').close();
-    $('#lobbyCode').textContent = String(d.code || net.code).slice(0, 6);
-    const seats = Array.isArray(d.seats) ? d.seats.slice(0, 4).map(s => ({ name: cleanName(s?.name), kind: String(s?.kind || '').slice(0, 4) })) : [];
-    renderLobby(seats); netMsg('#lobbyMsg', '已加入房間，等房主開始遊戲…');
-    if (!$('#dlgLobby').open) $('#dlgLobby').showModal();
+    $('#btnJoin').disabled = false; netMsg('#joinMsg', ''); $('#dlgSetup').close(); $('#dlgEnd').close();
+    const code = String(d.code || net.code).replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if ($('#lobbyCode').textContent !== code) { $('#lobbyCode').textContent = code; net.code = code; drawQR(inviteLink()); }
+    const kinds = ['host', 'net', 'ai'];
+    lobbyView = Array.isArray(d.seats) ? d.seats.slice(0, 4).map(s => ({ name: cleanName(s?.name) || '玩家', kind: kinds.includes(s?.kind) ? s.kind : 'net', you: s?.you === true })) : [];
+    renderLobby(); netMsg('#lobbyMsg', '');
+    if ($('#lobby').hidden) showScreen('lobby');
     return;
   }
   if (d.type === 'lobby-reset') { net.started = false; G = null; sel = null; pend = null; $('#dlgEnd').close(); render(); return; }
-  if (d.type === 'start') { net.seat = +d.seat; net.started = true; $('#btnJoin').disabled = false; ['#dlgLobby', '#dlgJoin', '#dlgSetup', '#dlgEnd'].forEach(s => $(s).close()); netBar(''); return; }
+  if (d.type === 'start') { net.seat = +d.seat; net.started = true; $('#btnJoin').disabled = false; ['#dlgSetup', '#dlgEnd'].forEach(s => $(s).close()); showScreen(null); netBar(''); return; }
   if (d.type === 'state' && d.G && fits(d.G)) {
     const keep = sel && G && G.cur === net.seat ? { idx: sel.idx, cells: sel.cells, uid: P().hand[sel.idx]?.uid } : null;
     G = d.G; view = G.cur;
@@ -966,28 +1119,41 @@ function clientData(d) {
   }
 }
 
+// ---- 首頁與等待室的按鈕 ----
 $('#btnHost').onclick = hostRoom;
-$('#btnJoinOpen').onclick = () => { $('#dlgSetup').close(); openJoin(); };
-function openJoin(code) {
-  try { $('#joinName').value = $('#joinName').value || localStorage.getItem('fkly-name') || ''; } catch {}
-  if (code) $('#joinCode').value = code;
-  netMsg('#joinMsg', ''); $('#btnJoin').disabled = false;
-  $('#dlgJoin').showModal();
-}
 $('#btnJoin').onclick = joinRoom;
+$('#joinCode').oninput = () => { const v = $('#joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v !== $('#joinCode').value) $('#joinCode').value = v; };
 $('#joinCode').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
-$('#btnJoinBack').onclick = () => { $('#dlgJoin').close(); netReset(); drawNames(); $('#dlgSetup').showModal(); };
-$('#lobbyN').onchange = () => { if (+$('#lobbyN').value < 1 + net.conns.length) $('#lobbyN').value = String(1 + net.conns.length); renderLobby(); lobbyBroadcast(); };
-$('#hostName').oninput = () => { net.name = cleanName($('#hostName').value) || '房主'; renderLobby(); lobbyBroadcast(); };
-$('#btnLobbyStart').onclick = hostStart;
-$('#btnLobbyLeave').onclick = () => { $('#dlgLobby').close(); netReset(); drawNames(); $('#dlgSetup').showModal(); };
-$('#btnCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('#lobbyLink').value); netMsg('#lobbyMsg', '已複製邀請連結'); }
-  catch { $('#lobbyLink').select(); netMsg('#lobbyMsg', '請長按或按 Ctrl+C 複製連結'); }
+$('#btnLocal').onclick = () => {
+  netReset();
+  drawNames(); if (/^玩家\s*1$/.test($('#pn0').value)) $('#pn0').value = myName();
+  $('#dlgSetup').showModal();
 };
-$('#dlgLobby').addEventListener('cancel', e => e.preventDefault()); // 等待室不能按 Esc 關掉
+$('#btnSetupBack').onclick = () => $('#dlgSetup').close();
+$('#btnRulesHome').onclick = () => $('#dlgRules').showModal();
+$('#btnAddAI').onclick = () => {
+  if (net.role !== 'host' || seatCount() >= 4) return;
+  const used = new Set(lobbySeats().map(s => s.name));
+  let k = 1; while (used.has('電腦 ' + k)) k++;
+  net.ai.push('電腦 ' + k); renderLobby(); lobbyBroadcast();
+};
+$('#lobbySeats').onclick = e => {
+  const kick = e.target.closest('[data-kick]');
+  if (kick && net.role === 'host') { net.ai.splice(+kick.dataset.kick, 1); renderLobby(); lobbyBroadcast(); return; }
+  if (e.target.closest('[data-rename]')) {
+    const n = cleanName(prompt('你的名字（最多 12 個字）', net.name));
+    if (!n) return;
+    net.name = n; $('#homeName').value = n; paintAvatar(); saveName();
+    if (net.role === 'host') { renderLobby(); lobbyBroadcast(); }
+    else if (net.host?.open) net.host.send({ type: 'rename', name: n });
+  }
+};
+$('#btnLobbyStart').onclick = hostStart;
+$('#btnLobbyLeave').onclick = () => { netReset(); showScreen('home'); };
+$('#qrBox').onclick = () => net.code && copyText(inviteLink(), '已複製邀請連結，貼給朋友就能加入');
+$('#btnCopyCode').onclick = () => net.code && copyText(net.code, '已複製房間代碼');
 
-// 開局設定：每個位置可選人類或電腦（預設第 1 位人類，其他電腦）
+// 開局設定（同一台裝置）：每個位置可選人類或電腦（預設第 1 位人類，其他電腦）
 function drawNames() {
   const n = +$('#nPlayers').value;
   const old = [...document.querySelectorAll('#names .nrow')].map(r => ({ name: r.querySelector('input').value, type: r.querySelector('select').value }));
@@ -1009,37 +1175,37 @@ function backToLobby() {
   net.started = false; G = null; sel = null; pend = null;
   net.conns.forEach(c => c.open && c.send({ type: 'lobby-reset' }));
   render(); renderLobby(); lobbyBroadcast();
-  netMsg('#lobbyMsg', '大家都還在房間裡，可以再開一局。'); $('#dlgLobby').showModal();
+  netMsg('#lobbyMsg', '大家都還在房間裡，可以再開一局。'); showScreen('lobby');
 }
 $('#btnNew').onclick = () => {
   if (net.role === 'host') { if (!G || G.phase === 'over' || confirm('結束這一局，回到等待室？')) backToLobby(); return; }
-  if (net.role === 'client') { if (confirm('離開房間？')) { netReset(); G = null; render(); drawNames(); $('#dlgSetup').showModal(); } return; }
-  drawNames(); $('#dlgSetup').showModal();
+  if (net.role === 'client') { if (confirm('離開房間？')) { netReset(); G = null; render(); showScreen('home'); } return; }
+  if (!G || G.phase === 'over' || confirm('結束這一局，回到首頁？')) { G = null; render(); showScreen('home'); }
 };
 $('#btnAgain').onclick = () => {
   $('#dlgEnd').close();
   if (net.role === 'host') { backToLobby(); return; }
   if (net.role === 'client') { netBar(''); $('#status').textContent = '等房主開新的一局…'; return; }
-  drawNames(); $('#dlgSetup').showModal();
+  $('#dlgSetup').showModal();
 };
 $('#btnStart').onclick = () => {
   const rows = [...document.querySelectorAll('#names .nrow')];
-  const names = rows.map((r, k) => r.querySelector('input').value.trim() || '玩家 ' + (k + 1));
+  const names = rows.map((r, k) => cleanName(r.querySelector('input').value) || '玩家 ' + (k + 1));
   const ai = rows.map(r => r.querySelector('select').value === 'ai');
-  $('#dlgSetup').close(); $('#dlgEnd').close(); newGame(names, ai);
+  $('#dlgSetup').close(); $('#dlgEnd').close(); showScreen(null); newGame(names, ai);
 };
 $('#btnRules').onclick = () => $('#dlgRules').showModal();
 $('#btnCloseRules').onclick = () => $('#dlgRules').close();
 
-// 重新載入時保留遊戲進度
+// 重新載入時保留遊戲進度（只有 claude.ai 上有這個功能）
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ G }));
 const fits = g => Array.isArray(g.pool) && g.statueSet && ['S', 'M', 'L'].every(c => PIECES[c].every(d => d.type in (g.supply?.[c] || {})));
 const roomFromUrl = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const boot = d => {
-  if (roomFromUrl) { render(); openJoin(roomFromUrl); return; } // 從邀請連結進來：直接加入房間
-  if (d?.G && fits(d.G)) { G = d.G; view = G.cur; if (G.phase === 'place' && P().hand.length) select(0); render(); }
-  else { render(); drawNames(); $('#dlgSetup').showModal(); }
+  if (!roomFromUrl && d?.G && fits(d.G)) { G = d.G; view = G.cur; if (G.phase === 'place' && P().hand.length) select(0); render(); showScreen(null); return; }
+  render(); showScreen('home');
+  if (roomFromUrl) { $('#joinCode').value = roomFromUrl; netMsg('#joinMsg', '已填好房間代碼，確認名字後按「加入」'); $('#btnJoin').focus(); }
 };
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 }
