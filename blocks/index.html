@@ -150,6 +150,16 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
 .board{position:absolute;background:var(--paper);border-radius:5px;box-shadow:0 3px 8px rgba(0,0,0,.4)}
 .board.done{box-shadow:0 0 0 3px var(--gold),0 3px 8px rgba(0,0,0,.4)}
 .board .st{position:absolute;right:-10px;top:-10px;z-index:5}
+.gate{position:absolute;background:var(--paper);border-radius:0 0 10px 10px;box-shadow:0 4px 8px rgba(0,0,0,.4);color:#6b5a3a;overflow:hidden}
+.gate svg{display:block;width:100%;height:100%}
+.modeTog{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:56px;border-radius:12px;padding:8px 14px;background:#2a2c31;border:1px solid #50535b;margin:10px 0}
+.modeTog .tx{flex:1}.modeTog .tx small{display:block;color:var(--mute);font-weight:400;font-size:13px;margin-top:2px}
+.modeTog .sw{flex:none;width:46px;height:26px;border-radius:13px;background:#50535b;position:relative;transition:background .15s}
+.modeTog .sw::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.modeTog[aria-pressed="true"]{border-color:#ff5fa2;background:rgba(255,95,162,.12)}
+.modeTog[aria-pressed="true"] .sw{background:#ff5fa2}.modeTog[aria-pressed="true"] .sw::after{transform:translateX(20px)}
+.modeTog:disabled{opacity:1;cursor:default}
+.tag.crazy{background:#ff5fa2;color:#fff}
 .slot{position:absolute;border:3px dashed var(--gold);border-radius:5px;background:rgba(255,210,63,.12);cursor:pointer;display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:26px}
 .slot:hover{background:rgba(255,210,63,.3)}
 .cell{position:absolute;width:var(--c);height:var(--c);display:grid;place-items:center;border:1px solid var(--line);user-select:none}
@@ -197,7 +207,7 @@ dialog input,dialog select{font:inherit;font-size:16px;padding:8px;border-radius
 .names{display:grid;gap:8px;margin:12px 0}
 .nrow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
 .tag.ai{background:#5a6170;color:#fff}
-.tag.me{background:#2f7d22;color:#fff}
+.tag.me{background:#2f7d22;color:#fff;display:inline-block;margin-bottom:0}
 .modes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .modes button{min-height:44px}
 .sub{color:var(--mute);font-size:14px;margin:14px 0 0}
@@ -303,6 +313,7 @@ body.onScreen{overflow:hidden}
  <h2>同一台裝置輪流玩</h2>
  <label>玩家人數 <select id="nPlayers"><option>2</option><option>3</option><option selected>4</option></select></label>
  <div class="names" id="names"></div>
+ <button type="button" class="modeTog" id="togCrazy" aria-pressed="false"><span class="tx"><b>瘋狂模式</b><small>板塊不用相連、區塊板沒有上限，拼到大家都拼不下才結束</small></span><span class="sw" aria-hidden="true"></span></button>
  <div class="modes"><button id="btnStart" class="primary">開始</button><button id="btnSetupBack">返回</button></div>
 </dialog>
 
@@ -358,6 +369,7 @@ body.onScreen{overflow:hidden}
    </div>
   </div>
   <ul class="seats" id="lobbySeats"></ul>
+  <button type="button" class="modeTog" id="togLobbyCrazy" aria-pressed="false"><span class="tx"><b>瘋狂模式</b><small>板塊不用相連、區塊板沒有上限，拼到大家都拼不下才結束</small></span><span class="sw" aria-hidden="true"></span></button>
   <button id="btnAddAI" class="bigBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/></svg> 加入電腦</button>
   <button id="btnLobbyStart" class="bigBtn light">開始遊戲</button>
   <p class="muted" id="lobbyNote"></p>
@@ -409,6 +421,7 @@ body.onScreen{overflow:hidden}
   <li><b>B. 結算圖示</b>：小推車→小型；水泥車→低等級或小型；怪手→高等級、低等級或小型；施工人員→從兩堆公用板塊最上面二選一，貼著既有區塊板放（不能放在初始板塊下方，最多 4 塊）。</li>
   <li><b>C. 放雕像</b>：區塊板除了坑洞以外都填滿時，拿目前最高分的雕像放在坑洞上。</li>
   <li><b>結束</b>：有人填滿 4 塊區塊板後，其他玩家各再玩 1 回合。分數＝低等級＋高等級＋雕像，小型不計分；平手比手上剩下板塊的分數。</li>
+  <li><b>瘋狂模式</b>（開始前可以切換）：板塊不用貼著已放的板塊，任何空格都能放；區塊板沒有 4 塊的上限，可以一直拿公用板塊；手上放不下、供應區也沒有放得下的小型板塊時，這位玩家就拼完了，之後只能看別人拼；所有玩家都拼完才結束。</li>
  </ol>
  <button id="btnCloseRules">知道了</button>
 </dialog>
@@ -552,9 +565,12 @@ function parseBoard(s) { const a = [...s.replace(/[\s/]/g, '')].map(c => CH[c] ?
 let G = null, sel = null, hover = null, view = 0, cellEls = {};
 let pend = null; // 預覽中的位置 [x, y]，按「確定放置」才真的放下
 // 聯機狀態：role = null（同一台裝置）、'host'（房主）、'client'（加入的人）；seat = 自己坐第幾位
+let crazyMode = false; try { crazyMode = localStorage.getItem('fkly-crazy') === '1'; } catch {}
+function paintCrazy() { ['#togCrazy', '#togLobbyCrazy'].forEach(s => $(s)?.setAttribute('aria-pressed', String(crazyMode))); }
+function setCrazy(v) { crazyMode = !!v; try { localStorage.setItem('fkly-crazy', crazyMode ? '1' : '0'); } catch {} paintCrazy(); }
 const net = { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], ai: [], started: false, name: '' };
 
-function newGame(names, ai = []) {
+function newGame(names, ai = [], crazy = false) {
   const n = names.length;
   G = {
     players: names.map((nm, i) => ({ name: nm, ai: !!ai[i], color: COLORS[i], grid: {}, boards: [], hand: [], pieces: {}, statues: [], placed: false })),
@@ -562,6 +578,7 @@ function newGame(names, ai = []) {
     cur: 0, phase: 'place', queue: [], finalRound: false, endAt: null, log: [], uid: 1,
     supply: { S: {}, M: {}, L: {} }, statues: [...CONFIG.statuesByN[n]], statueSet: [...CONFIG.statuesByN[n]],
     piles: [[], []], picked: null, // 公用板塊兩堆；picked = 選了哪一堆
+    crazy: !!crazy, // 瘋狂模式：板塊不用相連、區塊板沒有上限、拼到大家都拼不下才結束
   };
   // 小型：1 格、2 格全部使用；3 格的兩種每人各 4 個
   PIECES.S.forEach(d => G.supply.S[d.type] = d.cells.length === 3 ? CONFIG.small3PerPlayer * n : d.count);
@@ -579,7 +596,7 @@ function newGame(names, ai = []) {
     G.supply.S[t]--; p.hand.push(makePiece('S', t, 0));
   });
   log(`抽籤決定順序：${G.players.map(p => p.name).join(' → ')}`);
-  log('遊戲開始！');
+  log(crazy ? '遊戲開始！（瘋狂模式）' : '遊戲開始！');
   startTurn();
 }
 const P = () => G.players[G.cur];
@@ -604,8 +621,15 @@ function canPlace(p, abs) {
   const set = new Set(abs.map(([x, y]) => key(x, y)));
   // 不能重疊、不能超出區塊板、不能蓋住坑洞
   if (!abs.every(([x, y]) => { const g = p.grid[key(x, y)]; return g && !g.piece && g.icon !== 'P'; })) return false;
-  if (!p.placed) return true;
+  if (!p.placed || G.crazy) return true; // 瘋狂模式不用相連
   return abs.some(([x, y]) => [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => { const k = key(x + dx, y + dy); return !set.has(k) && p.grid[k]?.piece; }));
+}
+// 區塊板上限：瘋狂模式沒有上限
+const maxBoards = () => G.crazy ? Infinity : CONFIG.maxBoards;
+// 瘋狂模式：手上沒有放得下的，供應區也沒有放得下的小型板塊 → 這位玩家拼完了，只能看別人拼
+function stuck(p) {
+  if (anyPlacement(p)) return false;
+  return !PIECES.S.some(d => G.supply.S[d.type] > 0 && orients(norm(d.cells)).some(o => Object.keys(p.grid).some(k => { const [x, y] = k.split(',').map(Number); return canPlace(p, absCells(o, x, y)); })));
 }
 function anyPlacement(p) {
   for (const pc of p.hand) for (const o of orients(pc.cells)) for (const k in p.grid) { const [x, y] = k.split(',').map(Number); if (canPlace(p, absCells(o, x, y))) return true; }
@@ -648,7 +672,7 @@ function processQueue() {
     const t = G.queue[0];
     if (t === 'P') { G.queue.shift(); continue; }
     if ('SML'.includes(t) && !allowed(t).length) { log(`可以拿的板塊都沒了，略過${ICONS[t].tool}`); G.queue.shift(); continue; }
-    if (t === 'B' && (p.boards.length >= CONFIG.maxBoards || !poolLeft() || !validSlots(p).length)) { log('不能再擴建，略過施工人員'); G.queue.shift(); continue; }
+    if (t === 'B' && (p.boards.length >= maxBoards() || !poolLeft() || !validSlots(p).length)) { log('不能再擴建，略過施工人員'); G.queue.shift(); continue; }
     G.phase = 'reward'; render();
     if (t === 'B' && G.picked == null && human()) openPool(); // 拿公用板塊時自動打開清單
     return;
@@ -698,10 +722,18 @@ function finishTurn() {
     const full = Object.values(p.grid).filter(g => g.b === i && g.icon !== 'P').every(g => g.piece);
     if (full) { b.done = true; b.statue = G.statues.shift() ?? 0; if (b.statue) p.statues.push(b.statue); log(`${p.name} 完成一塊區塊板，${b.statue ? `在坑洞放上 ${b.statue} 分雕像` : '但雕像已經拿完'}`); }
   });
-  if (!G.finalRound && p.boards.length >= CONFIG.maxBoards && p.boards.every(b => b.done)) { G.finalRound = true; G.endAt = G.cur; log(`${p.name} 完成整座公園！其他玩家各再玩一回合`); }
+  if (!G.crazy && !G.finalRound && p.boards.length >= CONFIG.maxBoards && p.boards.every(b => b.done)) { G.finalRound = true; G.endAt = G.cur; log(`${p.name} 完成整座公園！其他玩家各再玩一回合`); }
   endTurn();
 }
 function endTurn() {
+  if (G.crazy) {
+    // 瘋狂模式：跳過已經拼不下的玩家，全部都拼不下就結束
+    G.players.forEach(p => { if (!p.out && stuck(p)) { p.out = true; log(`${p.name} 已經拼不下任何板塊，接下來只能看別人拼`); } });
+    if (G.players.every(p => p.out)) { log('所有玩家都拼不下了，遊戲結束'); G.phase = 'over'; render(); showEnd(); return; }
+    let nx = G.cur;
+    do nx = (nx + 1) % G.players.length; while (G.players[nx].out);
+    G.cur = nx; startTurn(); return;
+  }
   const next = (G.cur + 1) % G.players.length;
   if (G.finalRound && next === G.endAt) { G.phase = 'over'; render(); showEnd(); return; }
   G.cur = next; startTurn();
@@ -817,7 +849,7 @@ function renderSeats() {
     const hd = s.querySelector('.hd');
     hd.setAttribute('role', 'button'); hd.tabIndex = 0;
     hd.setAttribute('aria-expanded', String(!fold)); hd.setAttribute('aria-label', `${p.name}，點一下${fold ? '展開' : '折疊'}公園`);
-    hd.innerHTML = CHEV + `<span class="av" style="background:${p.color}">${esc(initial(p, i))}</span><div><div class="nm">${esc(p.name)}${p.ai ? `<span class="tag ai">${p.dropped ? '斷線・電腦代打' : '電腦'}</span>` : ''}${net.role && i === net.seat ? '<span class="tag me">你</span>' : ''}${cur ? '<span class="tag">回合中</span>' : ''}</div><small>區塊 ${p.boards.filter(b => b.done).length}/${p.boards.length}・手上 ${p.hand.length} 塊・雕像 ${p.statues.length} 個</small></div><span class="sc">${score(p)}</span>`;
+    hd.innerHTML = CHEV + `<span class="av" style="background:${p.color}">${esc(initial(p, i))}</span><div><div class="nm">${esc(p.name)}${p.ai ? `<span class="tag ai">${p.dropped ? '斷線・電腦代打' : '電腦'}</span>` : ''}${net.role && i === net.seat ? '<span class="tag me">你</span>' : ''}${cur ? '<span class="tag">回合中</span>' : ''}${p.out && G.phase !== 'over' ? '<span class="tag ai">拼完了</span>' : ''}</div><small>區塊 ${p.boards.filter(b => b.done).length}/${p.boards.length}・手上 ${p.hand.length} 塊・雕像 ${p.statues.length} 個</small></div><span class="sc">${score(p)}</span>`;
     if (!fold) { renderPark(p, cur, s.querySelector('.park')); s.querySelector('.inv').innerHTML = invHTML(p); }
     else s.querySelector('.park').innerHTML = '';
   });
@@ -833,13 +865,22 @@ function renderPark(p, mine, el) {
   const avail = el.parentElement.clientWidth - 8, cols = maxX - minX + 1;
   const C = Math.max(14, Math.min(32, Math.floor((avail / cols - GAP) / 4))), W = C * 4 + GAP;
   el.style.setProperty('--c', C + 'px');
-  el.style.width = cols * W + 'px'; el.style.height = (maxY - minY + 1) * W + 'px';
+  const GH = Math.round(C * 1.1); // 初始板塊下方的入口
+  el.style.width = cols * W + 'px'; el.style.height = (maxY - minY + 1) * W + GH + 'px';
   const pos = (bx, by) => [(bx - minX) * W + GAP / 2, (by - minY) * W + GAP / 2];
   const box = (d, bx, by) => { const [l, t] = pos(bx, by); Object.assign(d.style, { left: l + 'px', top: t + 'px', width: C * 4 + 'px', height: C * 4 + 'px' }); };
   if (slots) validSlots(p).forEach(([bx, by]) => {
     const d = document.createElement('div'); d.className = 'slot'; d.textContent = '+';
     box(d, bx, by); d.onclick = () => human() && act({ t: 'slot', x: bx, y: by }); el.appendChild(d);
   });
+  {
+    // 入口：接在初始板塊下面，比較好認出哪一塊是起點
+    const [l, t] = pos(p.boards[0].bx, p.boards[0].by), g = document.createElement('div');
+    g.className = 'gate'; g.title = '入口';
+    Object.assign(g.style, { left: l + 'px', top: t + C * 4 - 8 + 'px', width: C * 4 + 'px', height: GH + 8 + 'px' });
+    g.innerHTML = '<svg viewBox="0 0 80 24" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M23 24V12q17-10 34 0v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 24V9M59 24V9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="21" cy="7" r="2.6" fill="#e0a32a"/><circle cx="59" cy="7" r="2.6" fill="#e0a32a"/><text x="40" y="21" text-anchor="middle" font-size="8" font-weight="900" fill="currentColor">入口</text></svg>';
+    el.appendChild(g);
+  }
   p.boards.forEach(b => {
     const d = document.createElement('div'); d.className = 'board' + (b.done ? ' done' : '');
     box(d, b.bx, b.by);
@@ -936,7 +977,7 @@ function renderMe() {
   if (!p) { box.hidden = true; return; }
   box.hidden = false;
   $('#meAv').style.background = p.color; $('#meAv').textContent = initial(p, i);
-  $('#meName').textContent = p.name;
+  $('#meName').innerHTML = esc(p.name) + (G.crazy ? '<span class="tag crazy">瘋狂</span>' : '');
   $('#meSc').textContent = `${score(p)} 分・雕像 ${p.statues.length} 個`;
   box.classList.toggle('turn', G.phase !== 'over' && i === G.cur);
 }
@@ -975,7 +1016,7 @@ $('#btnOk').onclick = () => human() && userConfirm(); $('#btnCancel').onclick = 
 function doSkip() {
   if (G.phase !== 'place' || anyPlacement(P())) return;
   G.skips = (G.skips || 0) + 1;
-  if (G.skips > G.players.length * 2 && !supplyHas('S')) { log('所有玩家都無法再放板塊，遊戲結束'); G.phase = 'over'; render(); showEnd(); return; }
+  if (!G.crazy && G.skips > G.players.length * 2 && !supplyHas('S')) { log('所有玩家都無法再放板塊，遊戲結束'); G.phase = 'over'; render(); showEnd(); return; }
   log(`${P().name} 無處可放，跳過回合`);
   sel = null; pend = null; G.skipping = true; G.queue = ['S']; processQueue();
 }
@@ -992,7 +1033,7 @@ function scheduleAI() {
 // 評估一個放法：分數高的板塊先放、蓋到的圖示越好越多、貼邊不留洞、能完成區塊板最好
 function aiScore(p, pc, abs) {
   const set = new Set(abs.map(a => key(...a)));
-  const W = { S: 1.5, M: 3, L: 5, B: p.boards.length < CONFIG.maxBoards && poolLeft() ? 4.5 : 0, P: 0 };
+  const W = { S: 1.5, M: 3, L: 5, B: p.boards.length < maxBoards() && poolLeft() ? 4.5 : 0, P: 0 };
   let s = pc.value * 1.5 + abs.length;
   abs.forEach(([x, y]) => {
     const g = p.grid[key(x, y)]; if (g.icon) s += W[g.icon];
@@ -1125,8 +1166,10 @@ const PEER_ERR = {
   'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
 };
 // ====== 共用介面：訊息、確認視窗、設定、連線資訊、更新紀錄 ======
-const BUILD = '2026.12.23-c';
+const BUILD = '2026.12.23-d';
 const CHANGELOG = [
+  ['2026-12-23', '新增瘋狂模式'],
+  ['2026-12-23', '初始板塊下方加上入口'],
   ['2026-12-23', '每局抽籤決定誰先開始'],
   ['2026-12-23', '介面改成跟 Trip-O 一樣的風格'],
   ['2026-12-23', '公用板塊改回兩堆二選一'],
@@ -1356,6 +1399,7 @@ function renderLobby(seats) {
   for (let i = seats.length; i < 4; i++) rows.push('<li class="empty"><span class="lav"></span><span class="ln">空位</span></li>');
   $('#lobbySeats').innerHTML = rows.join('');
   $('#btnAddAI').hidden = !host; $('#btnAddAI').disabled = seats.length >= 4;
+  $('#togLobbyCrazy').disabled = !host; paintCrazy();
   $('#btnLobbyStart').hidden = !host;
   $('#btnLobbyStart').disabled = !net.code || seats.length < 2;
   $('#lobbyNote').textContent = host
@@ -1364,7 +1408,7 @@ function renderLobby(seats) {
 }
 function lobbyBroadcast() {
   const seats = lobbySeats();
-  net.conns.forEach((c, i) => c.open && c.send({ type: 'lobby', code: net.code, seats: seats.map((s, k) => ({ ...s, you: k === i + 1 })) }));
+  net.conns.forEach((c, i) => c.open && c.send({ type: 'lobby', code: net.code, crazy: crazyMode, seats: seats.map((s, k) => ({ ...s, you: k === i + 1 })) }));
 }
 function hostStart() {
   const seats = lobbySeats(); if (seats.length < 2) return;
@@ -1374,7 +1418,7 @@ function hostStart() {
   net.conns.forEach((c, i) => c.seat = order.indexOf(i + 1));
   net.started = true;
   showScreen(null);
-  newGame(order.map(k => seats[k].name), order.map(k => seats[k].kind === 'ai'));
+  newGame(order.map(k => seats[k].name), order.map(k => seats[k].kind === 'ai'), crazyMode);
   net.conns.forEach(c => c.open && c.send({ type: 'start', seat: c.seat }));
   netBroadcast();
 }
@@ -1412,6 +1456,7 @@ function clientData(d) {
     const code = String(d.code || net.code).replace(/[^A-Z0-9]/g, '').slice(0, 6);
     if ($('#lobbyCode').textContent !== code) { $('#lobbyCode').textContent = code; net.code = code; drawQR(inviteLink()); }
     const kinds = ['host', 'net', 'ai'];
+    crazyMode = d.crazy === true; // 房主選的模式（不存到自己的設定）
     lobbyView = Array.isArray(d.seats) ? d.seats.slice(0, 4).map(s => ({ name: cleanName(s?.name) || '玩家', kind: kinds.includes(s?.kind) ? s.kind : 'net', you: s?.you === true })) : [];
     renderLobby(); netMsg('#lobbyMsg', '');
     if ($('#lobby').hidden) showScreen('lobby');
@@ -1465,6 +1510,9 @@ $('#lobbySeats').onclick = e => {
   }
 };
 $('#btnLobbyStart').onclick = hostStart;
+$('#togCrazy').onclick = () => setCrazy(!crazyMode);
+$('#togLobbyCrazy').onclick = () => { if (net.role !== 'host') return; setCrazy(!crazyMode); lobbyBroadcast(); };
+paintCrazy();
 $('#btnLobbyLeave').onclick = () => leaveRoom();
 $('#qrBox').onclick = () => net.code && copyText(inviteLink(), '已複製邀請連結，貼給朋友就能加入');
 $('#btnCopyCode').onclick = () => net.code && copyText(net.code, '已複製房間代碼');
@@ -1512,7 +1560,7 @@ $('#btnStart').onclick = () => {
   const names = rows.map((r, k) => cleanName(r.querySelector('input').value) || '玩家 ' + (k + 1));
   const ai = rows.map(r => r.querySelector('select').value === 'ai');
   const order = shuffle(names.map((_, i) => i)); // 抽籤決定順序
-  $('#dlgSetup').close(); $('#dlgEnd').close(); showScreen(null); newGame(order.map(k => names[k]), order.map(k => ai[k]));
+  $('#dlgSetup').close(); $('#dlgEnd').close(); showScreen(null); newGame(order.map(k => names[k]), order.map(k => ai[k]), crazyMode);
 };
 $('#btnRules').onclick = () => $('#dlgRules').showModal();
 $('#btnCloseRules').onclick = () => $('#dlgRules').close();
