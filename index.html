@@ -96,69 +96,6 @@ const GAMES = [
     art: 'blocks',
   },
   {
-    name: 'Trip-O',
-    url: 'https://nvertd.github.io/Trip-O/',
-    players: '3–6',
-    ai: true,
-    short: '找出三張相同的牌，記住一切。',
-    about: '翻開中央的牌，或任何人手中最小或最大的牌，找出三張相同的數字。收集兩組以牌上數字相連的牌，或湊齊三張 7 就獲勝。',
-    art: 'tripo',
-  },
-  {
-    name: 'Super Tic Tac Toe',
-    url: 'https://nvertd.github.io/Super-Tic-Tac-Toe/',
-    players: '2',
-    ai: true,
-    short: '一個大棋盤，裡面有九個小棋盤。',
-    about: '贏得連成一線的三個小棋盤，就能拿下大棋盤。你下的格子，會決定對手接著要在哪個小棋盤下。',
-    art: 'sttt',
-  },
-  {
-    name: 'Tic Tac Cube',
-    url: 'https://nvertd.github.io/Tic-Tac-Cube/',
-    players: '2',
-    ai: true,
-    short: '在立體方塊中，朝任何方向連成一線。',
-    about: '在立方體中朝任何方向連成一整條直線就獲勝。可選 4×4×4 或 5×5×5，也能開啟重力，讓棋子往下掉。',
-    art: 'cube',
-  },
-  {
-    name: 'Crater Co',
-    url: 'https://nvertd.github.io/Crater-Co/',
-    players: '2–4',
-    ai: true,
-    short: '擲骰子，打造你的月球殖民地。',
-    about: '擲骰子，對應數字的建築就會賺進月幣。用月幣蓋更多建築，最先完成月球殖民地的四項計畫就獲勝。',
-    art: 'crater',
-  },
-  {
-    name: 'Merlin’s Secret',
-    url: 'https://nvertd.github.io/Merlins-Secret/',
-    players: '5–10',
-    ai: false,
-    short: '效忠卡美洛，或讓任務失敗。',
-    about: '每個人都有秘密身分。忠臣要讓五個任務中的三個成功，隱藏的叛徒則想讓任務失敗。梅林知道誰是叛徒，但不能被識破。',
-    art: 'merlin',
-  },
-  {
-    name: 'Conglomerate',
-    url: 'https://nvertd.github.io/Conglomerate/',
-    players: '2–6',
-    ai: true,
-    short: '一條街接一條街，買下整座城市。',
-    about: '從八座城市中選一座，擲骰子買下土地，向停在上面的人收租。透過交易和競標拿下整個區域，再蓋房子。最後一個沒有破產的玩家獲勝。',
-    art: 'city',
-  },
-  {
-    name: 'Ice Breaker',
-    url: 'https://nvertd.github.io/Ice-Breaker/',
-    players: '2–6',
-    ai: true,
-    short: '打出數字牌，重新排列整張桌面。',
-    about: '打出順子或同數字的牌組，也能拆開桌上任何牌組，好放進更多牌。第一次出牌要滿 30 分。最先出完手牌的人獲勝。',
-    art: 'ice',
-  },
-  {
     name: '下一款遊戲',
     players: '?',
     short: '製作中，敬請期待。',
@@ -179,33 +116,6 @@ const ART = {
     </g>
     <circle cx="85" cy="120" r="9" fill="#5b4a3a"/>
     <path d="M150 52l8 12h-16z" fill="var(--yellow)" transform="translate(0 10)"/>
-  </svg>`,
-  tripo: `<svg viewBox="0 0 200 150" aria-hidden="true">
-    ${[[-16,30,'var(--pink)'],[0,72,'var(--blue)'],[16,114,'var(--purple)']].map(([r,x,c])=>`<g transform="rotate(${r} ${x+26} 110)"><rect x="${x}" y="40" width="52" height="76" rx="8" fill="${c}" stroke="var(--bg)" stroke-width="3"/><text x="${x+26}" y="88" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">7</text></g>`).join('')}
-  </svg>`,
-  sttt: `<svg viewBox="0 0 200 150" aria-hidden="true" stroke-linecap="round">
-    <g stroke="var(--mute)" stroke-width="4"><path d="M77 18v114M123 18v114M43 52h114M43 98h114"/></g>
-    <g stroke="var(--line)" stroke-width="2">${[0,1,2].flatMap(r=>[0,1,2].map(c=>`<path d="M${54+c*46} ${23+r*46}v28M${65+c*46} ${23+r*46}v28M${45+c*46} ${33+r*46}h30M${45+c*46} ${43+r*46}h30"/>`)).join('')}</g>
-    <path d="M90 64l20 20M110 64l-20 20" stroke="var(--pink)" stroke-width="6"/><circle cx="146" cy="120" r="9" fill="none" stroke="var(--blue)" stroke-width="5"/>
-  </svg>`,
-  cube: `<svg viewBox="0 0 200 150" aria-hidden="true" fill="none" stroke-width="3" stroke-linejoin="round">
-    <path d="M100 18l58 30v62l-58 30-58-30V48z" stroke="var(--mute)"/><path d="M42 48l58 30 58-30M100 78v62" stroke="var(--mute)"/>
-    <circle cx="71" cy="80" r="8" fill="var(--pink)" stroke="none"/><circle cx="100" cy="48" r="8" fill="var(--blue)" stroke="none"/><circle cx="129" cy="96" r="8" fill="var(--pink)" stroke="none"/><circle cx="100" cy="110" r="8" fill="var(--pink)" stroke="none"/>
-  </svg>`,
-  crater: `<svg viewBox="0 0 200 150" aria-hidden="true">
-    <circle cx="100" cy="78" r="56" fill="#8d8f98"/><circle cx="78" cy="62" r="12" fill="#6f717a"/><circle cx="124" cy="96" r="16" fill="#6f717a"/><circle cx="118" cy="52" r="7" fill="#6f717a"/>
-    <rect x="132" y="98" width="44" height="44" rx="8" fill="var(--orange)" stroke="var(--bg)" stroke-width="3"/><g fill="#fff"><circle cx="144" cy="110" r="4"/><circle cx="164" cy="130" r="4"/><circle cx="154" cy="120" r="4"/></g>
-  </svg>`,
-  merlin: `<svg viewBox="0 0 200 150" aria-hidden="true">
-    <path d="M100 14l36 92H64z" fill="var(--purple)"/><path d="M58 106h84l-8 14H66z" fill="var(--purple)" opacity=".75"/>
-    <g fill="var(--yellow)"><path d="M92 50l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z"/><circle cx="114" cy="80" r="4"/><circle cx="86" cy="88" r="3"/></g>
-  </svg>`,
-  city: `<svg viewBox="0 0 200 150" aria-hidden="true" stroke="var(--bg)" stroke-width="3">
-    <rect x="34" y="62" width="34" height="70" rx="3" fill="var(--blue)"/><rect x="70" y="30" width="40" height="102" rx="3" fill="var(--green)"/><rect x="112" y="78" width="28" height="54" rx="3" fill="var(--yellow)"/><rect x="142" y="50" width="30" height="82" rx="3" fill="var(--pink)"/>
-    <g fill="#fff" stroke="none" opacity=".7">${[0,1,2,3,4].map(r=>`<rect x="80" y="${42+r*16}" width="8" height="8"/><rect x="94" y="${42+r*16}" width="8" height="8"/>`).join('')}</g>
-  </svg>`,
-  ice: `<svg viewBox="0 0 200 150" aria-hidden="true">
-    ${[['3',36,'var(--blue)'],['4',70,'var(--blue)'],['5',104,'var(--blue)'],['8',146,'var(--orange)']].map(([n,x,c])=>`<rect x="${x}" y="44" width="30" height="62" rx="6" fill="#e8f3ff" stroke="var(--bg)" stroke-width="3"/><text x="${x+15}" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="${c}">${n}</text>`).join('')}
   </svg>`,
   soon: `<svg viewBox="0 0 200 150" aria-hidden="true" fill="none" stroke="var(--mute)" stroke-width="4" stroke-linecap="round">
     <rect x="60" y="30" width="80" height="80" rx="14" stroke-dasharray="10 9"/>
