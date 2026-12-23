@@ -578,6 +578,7 @@ function newGame(names, ai = []) {
     const t = CONFIG.startHand(n)[i];
     G.supply.S[t]--; p.hand.push(makePiece('S', t, 0));
   });
+  log(`抽籤決定順序：${G.players.map(p => p.name).join(' → ')}`);
   log('遊戲開始！');
   startTurn();
 }
@@ -946,6 +947,7 @@ function turnToast() {
   const k = G.id + ':' + G.cur;
   if (k === lastTurn) return;
   const first = !lastTurn.startsWith(G.id + ':'); lastTurn = k;
+  if (first && G.log.length <= 2) { toast(human() && net.role ? '抽籤結果：你先開始' : `抽籤結果：${P().name} 先開始`); return; }
   if (!human()) return;
   if (net.role) toast('輪到你了');
   else if (!first && G.players.filter(p => !p.ai).length > 1) toast(`輪到 ${P().name}`);
@@ -1123,8 +1125,9 @@ const PEER_ERR = {
   'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
 };
 // ====== 共用介面：訊息、確認視窗、設定、連線資訊、更新紀錄 ======
-const BUILD = '2026.12.23-b';
+const BUILD = '2026.12.23-c';
 const CHANGELOG = [
+  ['2026-12-23', '每局抽籤決定誰先開始'],
   ['2026-12-23', '介面改成跟 Trip-O 一樣的風格'],
   ['2026-12-23', '公用板塊改回兩堆二選一'],
   ['2026-12-23', '手機版：供應區置頂、座位可折疊'],
@@ -1365,10 +1368,13 @@ function lobbyBroadcast() {
 }
 function hostStart() {
   const seats = lobbySeats(); if (seats.length < 2) return;
-  net.conns.forEach((c, i) => c.seat = i + 1);
+  // 抽籤決定座位順序（第 1 位先開始，起始板塊依順序發）
+  const order = shuffle(seats.map((_, i) => i));
+  net.seat = order.indexOf(0);
+  net.conns.forEach((c, i) => c.seat = order.indexOf(i + 1));
   net.started = true;
   showScreen(null);
-  newGame(seats.map(s => s.name), seats.map(s => s.kind === 'ai'));
+  newGame(order.map(k => seats[k].name), order.map(k => seats[k].kind === 'ai'));
   net.conns.forEach(c => c.open && c.send({ type: 'start', seat: c.seat }));
   netBroadcast();
 }
@@ -1505,7 +1511,8 @@ $('#btnStart').onclick = () => {
   const rows = [...document.querySelectorAll('#names .nrow')];
   const names = rows.map((r, k) => cleanName(r.querySelector('input').value) || '玩家 ' + (k + 1));
   const ai = rows.map(r => r.querySelector('select').value === 'ai');
-  $('#dlgSetup').close(); $('#dlgEnd').close(); showScreen(null); newGame(names, ai);
+  const order = shuffle(names.map((_, i) => i)); // 抽籤決定順序
+  $('#dlgSetup').close(); $('#dlgEnd').close(); showScreen(null); newGame(order.map(k => names[k]), order.map(k => ai[k]));
 };
 $('#btnRules').onclick = () => $('#dlgRules').showModal();
 $('#btnCloseRules').onclick = () => $('#dlgRules').close();
