@@ -9,13 +9,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#2b2d31;--seat:#36393f;--seat2:#42464d;--paper:#efe8d4;--line:#cfc6a8;--ink:#eceef1;--mute:#a7acb4;--dark:#1d1f23;
- --S:#5db04e;--M:#3c86cf;--L:#e2702c;--acc:#c77dff;--gold:#ffd23f;--bad:#e5484d}
+ --S:#5db04e;--M:#3c86cf;--L:#e2702c;--acc:#c77dff;--gold:#ffd23f;--bad:#e5484d;
+ --turn:#a855f7;--turnBg:rgba(168,85,247,.13)} /* 紫色＝輪到誰；黃色＝可以點的東西 */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh;overflow-x:clip;padding-bottom:160px}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:40px;padding:6px 14px;background:var(--seat2);color:var(--ink);font-weight:700}
 button:hover{background:#50555d}button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible,.pick:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px}
+/* 頂端列：左邊是自己，中間是狀態，右邊是規則和設定 */
+#meBox{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:12px;border:2px solid transparent;min-width:0}
+#meBox.turn{border-color:var(--turn);background:var(--turnBg)}
+#meBox b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+#meBox small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+#meBox[hidden]{display:none}
+.tbBtns{display:flex;gap:6px}
+.tb{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid #4a4d55}
+.tb:hover{background:#40434a}
+button.danger{background:var(--bad);color:#fff}button.danger:hover{background:#f06a6e}
+/* 統一的訊息：從上方滑進來 */
+#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92vw,460px)}
+.toast{background:#111214;color:#fff;border:1px solid #3f4147;padding:8px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.45);font-weight:700;font-size:14px;text-align:center;animation:tin .22s ease-out;transition:opacity .22s,transform .22s}
+.toast.out{opacity:0;transform:translateY(-14px)}
+.toast.bad{background:var(--bad);border-color:var(--bad)}
+.toast[hidden]{display:none}
+@keyframes tin{from{opacity:0;transform:translateY(-14px)}}
+/* 倒數邊框：白色邊框沿著視窗慢慢消失 */
+.drain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.drain rect{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:100;stroke-dashoffset:0;animation:drain var(--t,2.5s) linear forwards}
+@keyframes drain{to{stroke-dashoffset:100}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+.setList{display:grid;gap:10px;margin:8px 0 14px}
+.setList button{min-height:48px;display:flex;align-items:center;gap:10px;justify-content:center}
+.setList button[hidden]{display:none}
+.info{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px}
+.info dt{color:var(--mute)}.info dd{margin:0;font-weight:700}
+.modes .grow{flex:1}
+/* 勝利畫面：背景模糊，贏家放大 */
+#dlgEnd::backdrop{background:rgba(20,21,24,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.winTop{display:grid;justify-items:center;gap:6px;text-align:center;margin:4px 0 18px}
+.winTop .bigAv{width:84px;height:84px;font-size:36px;box-shadow:0 0 0 4px var(--turn)}
+.winTop .wn{font-size:24px;font-weight:900}
+.winTop .ws{font-size:44px;font-weight:900;line-height:1}
+.winTop small{color:var(--mute)}
+.others .pl{padding:6px 4px;font-size:14px}
+.others .pl .sc{font-size:18px}
+/* 首頁角落：回遊戲庫、版本、更新紀錄 */
+.corner{position:absolute;z-index:2}
+.corner.tl{top:14px;left:14px}.corner.tr{top:14px;right:14px;display:flex;gap:4px}.corner.br{bottom:12px;right:14px;display:flex;align-items:center;gap:8px;color:#6f737b;font-size:12px}
+a.ib{border-radius:8px;color:var(--mute)}a.ib:hover{background:#4a4d55;color:var(--ink)}
+.screen{position:fixed}
+.tl-list{max-height:min(60vh,460px);overflow:auto;margin:0;padding:0;list-style:none}
+.tl-list li{display:grid;grid-template-columns:96px 22px 1fr;align-items:start;min-height:40px}
+.tl-list time{color:var(--mute);font-size:13px;padding-top:1px;text-align:right;padding-right:10px}
+.tl-list .ln{position:relative;align-self:stretch}
+.tl-list .ln::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:#cfd2d8}
+.tl-list li:first-child .ln::before{top:8px}.tl-list li:last-child .ln::before{bottom:calc(100% - 10px)}
+.tl-list .ln::after{content:"";position:absolute;left:6px;top:5px;width:10px;height:10px;border-radius:50%;background:#fff}
+.tl-list span{padding-bottom:16px;font-weight:700}
 h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
 #status{flex:1 1 320px;text-align:center;font-size:17px;font-weight:700}
 #status b{color:var(--gold)}
@@ -38,8 +89,7 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
  #supply .cat{margin-bottom:6px}
  .panel{padding:10px 12px}
  /* 頂端：標題和按鈕同一排，狀態文字在下面一排 */
- header{display:grid;grid-template-columns:1fr auto auto;padding:8px 12px;gap:6px 8px}
- header h1{font-size:22px}
+ header{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:8px 10px;gap:6px 8px}
  #status{grid-column:1 / -1;order:9;text-align:left;font-size:15px;line-height:1.4}
  /* 供應區可以折疊：放板塊時自動折成一行，拿板塊時自動展開 */
  #supplyHd{cursor:pointer;margin:0;user-select:none}
@@ -53,7 +103,7 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
  #supply .cat h3{margin-bottom:4px;font-size:12px}
 }
 .seat{background:var(--seat);border-radius:14px;padding:12px;border:3px solid transparent}
-.seat.cur{border-color:var(--acc);background:#3c3946}
+.seat.cur{border-color:var(--turn);background:var(--turnBg)}
 .seat .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px;cursor:pointer;border-radius:10px;user-select:none}
 .seat .hd:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .seat .chev{flex:none;color:var(--mute);transition:transform .15s}
@@ -122,6 +172,8 @@ button.primary:hover{background:#d69bff}
 #hand .pick{background:var(--seat2);min-width:62px;min-height:72px;cursor:pointer;flex:none}
 #tools{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:600px){
+ .tb span{display:none}.tb{padding:6px 10px}
+ #meBox b{max-width:150px}
  #dock{gap:6px;padding:6px 8px;flex-wrap:wrap}
  #dock .who #handTitle,#bigSel{display:none}
  #dock .who .av{width:32px;height:32px;font-size:15px}
@@ -214,16 +266,17 @@ body.onScreen{overflow:hidden}
 .netmsg{color:var(--mute);min-height:1.3em;font-size:14px}
 .netmsg.err{color:var(--bad)}
 .screen .netmsg{margin:0}.screen .netmsg:empty{display:none}
-#netBar{position:fixed;top:0;left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;padding:6px 14px;border-radius:0 0 10px 10px;z-index:30;font-size:14px}
 .rules li{margin-bottom:6px}
 </style>
 </head>
 <body>
 <header>
- <h1>方塊樂園</h1>
- <div id="status">按「新遊戲」開始</div>
- <button id="btnRules">規則</button>
- <button id="btnNew">新遊戲</button>
+ <div id="meBox" hidden><span class="av" id="meAv"></span><div><b id="meName"></b><small id="meSc"></small></div></div>
+ <div id="status"></div>
+ <div class="tbBtns">
+  <button id="btnRules" class="tb" aria-label="規則"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg><span>規則</span></button>
+  <button id="btnSet" class="tb" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>設定</span></button>
+ </div>
 </header>
 <main id="table">
  <div id="mid">
@@ -255,6 +308,8 @@ body.onScreen{overflow:hidden}
 
 <!-- 首頁：名字、建立房間、輸入房間代碼加入 -->
 <section id="home" class="screen" hidden>
+ <a class="corner tl ib" href="../" aria-label="回遊戲庫" title="回遊戲庫"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg></a>
+ <div class="corner br"><span id="buildTag"></span><button type="button" id="btnLog" class="ib" aria-label="更新紀錄" title="更新紀錄"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
  <div class="homeIn">
   <div class="hero">
    <svg class="heroArt" viewBox="0 0 300 150" aria-hidden="true">
@@ -286,13 +341,14 @@ body.onScreen{overflow:hidden}
    <p class="netmsg" id="joinMsg"></p>
    <button id="btnLocal" class="bigBtn">同一台裝置輪流玩</button>
    <button id="btnRulesHome" class="bigBtn">玩法說明</button>
-   <a class="backLink" href="../">← 回遊戲庫</a>
   </div>
  </div>
 </section>
 
 <!-- 等待室：QR 碼、房間代碼、座位 -->
 <section id="lobby" class="screen" hidden>
+ <button type="button" class="corner tl ib" id="btnLobbyLeave" aria-label="離開房間" title="離開房間"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
+ <div class="corner tr"><button type="button" class="ib" id="btnLobbyRules" aria-label="規則" title="規則"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg></button><button type="button" class="ib" id="btnLobbyConn" aria-label="連線資訊" title="連線資訊"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg></button></div>
  <div class="lobbyIn">
   <div class="lobbyTop">
    <div class="qrCol"><button type="button" id="qrBox" class="qr" aria-label="點一下複製邀請連結"></button><small>點一下複製連結</small></div>
@@ -306,11 +362,43 @@ body.onScreen{overflow:hidden}
   <button id="btnLobbyStart" class="bigBtn light">開始遊戲</button>
   <p class="muted" id="lobbyNote"></p>
   <p class="netmsg" id="lobbyMsg"></p>
-  <button id="btnLobbyLeave" class="textBtn">離開房間</button>
  </div>
 </section>
 
-<div id="netBar" hidden></div>
+<div id="toasts" aria-live="polite"><div id="netBar" class="toast bad" hidden></div></div>
+
+<!-- 設定：連線資訊、結束遊戲、離開房間（2.5 秒後自動關閉） -->
+<dialog id="dlgSet">
+ <h2>設定</h2>
+ <div class="setList">
+  <button id="btnConn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg> 連線資訊</button>
+  <button id="btnNew">結束遊戲</button>
+  <button id="btnLeave" class="danger"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg> 離開房間</button>
+ </div>
+ <button id="btnCloseSet">關閉</button>
+</dialog>
+
+<!-- 連線資訊 -->
+<dialog id="dlgConn">
+ <h2>連線資訊</h2>
+ <dl class="info" id="connInfo"></dl>
+ <p class="sub" id="connTip"></p>
+ <p><button id="btnCloseConn">關閉</button></p>
+</dialog>
+
+<!-- 確認視窗：安全的選項在前面、是預設；危險的選項是紅色 -->
+<dialog id="dlgAsk">
+ <h2 id="askT"></h2>
+ <p id="askP" class="muted"></p>
+ <div class="modes"><button id="askNo" class="grow" autofocus></button><button id="askYes" class="danger grow"></button></div>
+</dialog>
+
+<!-- 更新紀錄 -->
+<dialog id="dlgLog">
+ <h2>更新紀錄</h2>
+ <ul class="tl-list" id="logList"></ul>
+ <p><button id="btnCloseLog">關閉</button></p>
+</dialog>
 
 <dialog id="dlgRules">
  <h2>規則</h2>
@@ -333,9 +421,8 @@ body.onScreen{overflow:hidden}
 </dialog>
 
 <dialog id="dlgEnd">
- <h2>遊戲結束</h2>
  <div id="endBody"></div>
- <button id="btnAgain">再玩一局</button>
+ <div class="modes"><button id="btnAgain" class="primary grow">再玩一局</button><button id="btnEndLeave" class="danger grow">離開房間</button></div>
 </dialog>
 
 <script>
@@ -820,7 +907,7 @@ function renderLog() {
 }
 function renderStatus() {
   const s = $('#status');
-  if (!G) { s.innerHTML = '按「新遊戲」開始'; return; }
+  if (!G) { s.innerHTML = ''; return; }
   const p = P(), nm = `<b>${esc(p.name)}</b>`, fin = G.finalRound ? '（最後一輪）' : '';
   if (G.phase === 'over') s.innerHTML = '遊戲結束';
   else if (p.ai) s.innerHTML = `${nm}（電腦）${fin}正在${G.phase === 'place' ? '放板塊' : '拿獎勵'}…`;
@@ -839,11 +926,39 @@ function renderStatus() {
   $('#btnSkip').disabled = !(canAct && !anyPlacement(p));
   updateConfirm();
 }
-function render() { renderSupply(); renderSeats(); renderHand(); renderLog(); renderStatus(); scheduleAI(); if (net.role === 'host') netBroadcast(); }
+function render() { renderSupply(); renderSeats(); renderHand(); renderLog(); renderStatus(); renderMe(); turnToast(); scheduleAI(); if (net.role === 'host') netBroadcast(); }
+// 頂端左邊：自己（聯機時是自己的座位；同一台裝置時是輪到的人），輪到時加紫色框
+function renderMe() {
+  const box = $('#meBox');
+  if (!G) { box.hidden = true; return; }
+  const i = net.role ? net.seat : G.cur, p = G.players[i];
+  if (!p) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#meAv').style.background = p.color; $('#meAv').textContent = initial(p, i);
+  $('#meName').textContent = p.name;
+  $('#meSc').textContent = `${score(p)} 分・雕像 ${p.statues.length} 個`;
+  box.classList.toggle('turn', G.phase !== 'over' && i === G.cur);
+}
+// 換人時跳出提示：聯機時「輪到你了」；同一台裝置有兩個以上真人時「輪到 某某」
+let lastTurn = '';
+function turnToast() {
+  if (!G || G.phase === 'over') return;
+  const k = G.id + ':' + G.cur;
+  if (k === lastTurn) return;
+  const first = !lastTurn.startsWith(G.id + ':'); lastTurn = k;
+  if (!human()) return;
+  if (net.role) toast('輪到你了');
+  else if (!first && G.players.filter(p => !p.ai).length > 1) toast(`輪到 ${P().name}`);
+}
 
 function showEnd() {
-  const rank = [...G.players].map(p => ({ p, s: score(p), left: p.hand.reduce((a, x) => a + x.value, 0) })).sort((a, b) => b.s - a.s || b.left - a.left);
-  $('#endBody').innerHTML = rank.map((r, i) => `<div class="pl"><b style="font-size:22px">${i + 1}</b><span class="dot" style="background:${r.p.color}"></span><div>${esc(r.p.name)}<small>板塊 ${r.s - r.p.statues.reduce((a, v) => a + v, 0)}・雕像 ${r.p.statues.reduce((a, v) => a + v, 0)}・手牌 ${r.left}（平手比較）</small></div><span class="sc">${r.s}</span></div>`).join('');
+  const rank = [...G.players].map((p, i) => ({ p, i, s: score(p), st: p.statues.reduce((a, v) => a + v, 0), left: p.hand.reduce((a, x) => a + x.value, 0) })).sort((a, b) => b.s - a.s || b.left - a.left);
+  const w = rank[0], detail = r => `板塊 ${r.s - r.st}・雕像 ${r.st}・手上 ${r.left}`;
+  $('#endBody').innerHTML = `<div class="winTop"><span class="bigAv" style="background:${w.p.color}">${esc(initial(w.p, w.i))}</span>` +
+    `<div class="wn">${esc(w.p.name)} 獲勝！</div><div class="ws">${w.s}</div><small>${detail(w)}</small></div>` +
+    `<div class="others">${rank.slice(1).map((r, k) => `<div class="pl"><b>${k + 2}</b><span class="dot" style="background:${r.p.color}"></span><div>${esc(r.p.name)}<small>${detail(r)}</small></div><span class="sc">${r.s}</span></div>`).join('')}</div>`;
+  $('#btnAgain').textContent = net.role === 'host' ? '回到房間' : net.role === 'client' ? '等房主開新的一局' : '再玩一局';
+  $('#btnEndLeave').hidden = !net.role;
   $('#dlgEnd').showModal();
 }
 
@@ -1007,6 +1122,89 @@ const PEER_ERR = {
   'server-error': '配對伺服器暫時有問題，等一下再試',
   'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
 };
+// ====== 共用介面：訊息、確認視窗、設定、連線資訊、更新紀錄 ======
+const BUILD = '2026.12.23-b';
+const CHANGELOG = [
+  ['2026-12-23', '介面改成跟 Trip-O 一樣的風格'],
+  ['2026-12-23', '公用板塊改回兩堆二選一'],
+  ['2026-12-23', '手機版：供應區置頂、座位可折疊'],
+  ['2026-12-23', '新首頁與等待室、QR 碼加入'],
+  ['2026-12-23', '放上 GitHub，可以線上開房間'],
+];
+// 訊息一個接一個顯示，每個 2.4 秒，中間隔 0.2 秒
+const toastQ = []; let toastBusy = false;
+function toast(text, ms = 2400) { toastQ.push([text, ms]); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const it = toastQ.shift(); if (!it) { toastBusy = false; return; }
+  toastBusy = true;
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = it[0];
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); setTimeout(nextToast, 200); }, 220); }, it[1]);
+}
+// 確認視窗：回傳 Promise<boolean>
+function ask(title, text, yes, no = '取消') {
+  return new Promise(res => {
+    const d = $('#dlgAsk');
+    $('#askT').textContent = title; $('#askP').textContent = text || ''; $('#askP').hidden = !text;
+    $('#askYes').textContent = yes; $('#askNo').textContent = no;
+    $('#askYes').onclick = () => { d.close(); res(true); };
+    $('#askNo').onclick = () => { d.close(); res(false); };
+    d.oncancel = () => res(false);
+    d.showModal(); $('#askNo').focus();
+  });
+}
+// 在視窗周圍畫一圈會慢慢消失的白色邊框
+function drainBorder(d, sec) {
+  d.querySelector('.drain')?.remove();
+  const w = d.offsetWidth, h = d.offsetHeight;
+  d.insertAdjacentHTML('beforeend', `<svg class="drain" viewBox="0 0 ${w} ${h}" style="--t:${sec}s" aria-hidden="true"><rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="13" pathLength="100"/></svg>`);
+}
+let setTimer = 0;
+function openSettings() {
+  const d = $('#dlgSet'), online = !!net.role;
+  $('#btnConn').hidden = !online;
+  $('#btnNew').hidden = net.role === 'client' || !G;
+  $('#btnNew').textContent = net.role === 'host' ? '結束遊戲，回到房間' : '結束遊戲，回到首頁';
+  $('#btnLeave').hidden = !online;
+  d.showModal(); drainBorder(d, 2.5);
+  clearTimeout(setTimer); setTimer = setTimeout(() => d.open && d.close(), 2500);
+}
+$('#dlgSet').addEventListener('close', () => { clearTimeout(setTimer); $('#dlgSet').querySelector('.drain')?.remove(); });
+function openConn() {
+  const n = net.role === 'host' ? net.conns.filter(c => c.open).length : (net.host?.open ? 1 : 0);
+  const rows = [
+    ['房間代碼', net.code || '—'],
+    ['你的身分', net.role === 'host' ? '房主' : net.role === 'client' ? '玩家' : '沒有連線'],
+    ['連線狀態', net.role === 'host' ? `${n} 位玩家連線中` : n ? '已連上房主' : '跟房主斷線了'],
+    ['連線方式', '點對點（房主的瀏覽器負責遊戲）'],
+    ['版本', BUILD],
+  ];
+  $('#connInfo').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(String(b))}</dd>`).join('');
+  $('#connTip').textContent = net.role === 'host' ? '房主要保持這個分頁開著，關掉的話房間就會結束。' : '斷線的話重新整理，用同一個名字加入就能接回你的位置。';
+  $('#dlgConn').showModal();
+}
+function openLog() {
+  let prev = '';
+  $('#logList').innerHTML = CHANGELOG.map(([d, t]) => { const show = d !== prev; prev = d; const [y, m, dd] = d.split('-'); return `<li><time>${show ? `${y}/${+m}/${+dd}` : ''}</time><i class="ln"></i><span>${esc(t)}</span></li>`; }).join('');
+  $('#dlgLog').showModal();
+}
+async function leaveRoom() {
+  const host = net.role === 'host';
+  if (!await ask('離開房間？', host ? '你是房主，離開後房間會關閉，其他人也會斷線。' : '之後可以用同一個房間代碼再加入。', '離開', '留下')) return;
+  ['#dlgSet', '#dlgEnd', '#dlgConn'].forEach(x => $(x).open && $(x).close());
+  netReset(); G = null; render(); showScreen('home');
+}
+$('#btnSet').onclick = openSettings;
+$('#btnCloseSet').onclick = () => $('#dlgSet').close();
+$('#btnConn').onclick = () => { $('#dlgSet').close(); openConn(); };
+$('#btnLobbyConn').onclick = openConn;
+$('#btnCloseConn').onclick = () => $('#dlgConn').close();
+$('#btnLeave').onclick = () => { $('#dlgSet').close(); leaveRoom(); };
+$('#btnEndLeave').onclick = () => leaveRoom();
+$('#btnLobbyRules').onclick = () => $('#dlgRules').showModal();
+$('#btnLog').onclick = openLog;
+$('#btnCloseLog').onclick = () => $('#dlgLog').close();
+$('#buildTag').textContent = BUILD;
 function netMsg(id, text, err) { const m = $(id); m.textContent = text; m.classList.toggle('err', !!err); }
 function netBar(text) { const b = $('#netBar'); b.hidden = !text; b.textContent = text || ''; }
 function inviteLink() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', net.code); return u.toString(); }
@@ -1060,7 +1258,7 @@ async function drawQR(text) {
   } catch { box.innerHTML = '<span class="qrfail">QR 碼載入失敗<br>點這裡複製連結</span>'; }
 }
 async function copyText(text, okMsg) {
-  try { await navigator.clipboard.writeText(text); netMsg('#lobbyMsg', okMsg); }
+  try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch { prompt('複製這段文字：', text); }
 }
 
@@ -1261,7 +1459,7 @@ $('#lobbySeats').onclick = e => {
   }
 };
 $('#btnLobbyStart').onclick = hostStart;
-$('#btnLobbyLeave').onclick = () => { netReset(); showScreen('home'); };
+$('#btnLobbyLeave').onclick = () => leaveRoom();
 $('#qrBox').onclick = () => net.code && copyText(inviteLink(), '已複製邀請連結，貼給朋友就能加入');
 $('#btnCopyCode').onclick = () => net.code && copyText(net.code, '已複製房間代碼');
 
@@ -1289,10 +1487,13 @@ function backToLobby() {
   render(); renderLobby(); lobbyBroadcast();
   netMsg('#lobbyMsg', '大家都還在房間裡，可以再開一局。'); showScreen('lobby');
 }
-$('#btnNew').onclick = () => {
-  if (net.role === 'host') { if (!G || G.phase === 'over' || confirm('結束這一局，回到等待室？')) backToLobby(); return; }
-  if (net.role === 'client') { if (confirm('離開房間？')) { netReset(); G = null; render(); showScreen('home'); } return; }
-  if (!G || G.phase === 'over' || confirm('結束這一局，回到首頁？')) { G = null; render(); showScreen('home'); }
+$('#btnNew').onclick = async () => {
+  $('#dlgSet').close();
+  if (net.role === 'client') return;
+  const live = G && G.phase !== 'over';
+  if (live && !await ask('結束這一局？', net.role === 'host' ? '所有人會回到房間，可以再開一局。' : '這一局的進度會消失。', '結束遊戲', '繼續玩')) return;
+  if (net.role === 'host') { backToLobby(); return; }
+  G = null; render(); showScreen('home');
 };
 $('#btnAgain').onclick = () => {
   $('#dlgEnd').close();
