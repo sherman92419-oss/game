@@ -96,6 +96,15 @@ const GAMES = [
     art: 'blocks',
   },
   {
+    name: 'Trip-O',
+    url: './tripo/',
+    players: '3–6',
+    ai: true,
+    short: '找出三張相同的牌，記住一切。',
+    about: '翻開中央的牌，或任何人手中最小或最大的牌，找出三張相同的數字。收集兩組以牌上數字相連的牌，或湊齊三張 7 就獲勝。可以開房間用不同裝置一起玩，也能打字聊天、看彈幕。',
+    art: 'tripo',
+  },
+  {
     name: '下一款遊戲',
     players: '?',
     short: '製作中，敬請期待。',
@@ -116,6 +125,9 @@ const ART = {
     </g>
     <circle cx="85" cy="120" r="9" fill="#5b4a3a"/>
     <path d="M150 52l8 12h-16z" fill="var(--yellow)" transform="translate(0 10)"/>
+  </svg>`,
+  tripo: `<svg viewBox="0 0 200 150" aria-hidden="true">
+    ${[[-16,30,'var(--pink)'],[0,72,'var(--blue)'],[16,114,'var(--purple)']].map(([r,x,c])=>`<g transform="rotate(${r} ${x+26} 110)"><rect x="${x}" y="40" width="52" height="76" rx="8" fill="${c}" stroke="var(--bg)" stroke-width="3"/><text x="${x+26}" y="88" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">7</text></g>`).join('')}
   </svg>`,
   soon: `<svg viewBox="0 0 200 150" aria-hidden="true" fill="none" stroke="var(--mute)" stroke-width="4" stroke-linecap="round">
     <rect x="60" y="30" width="80" height="80" rx="14" stroke-dasharray="10 9"/>
