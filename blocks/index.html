@@ -34,6 +34,7 @@ button.danger{background:var(--bad);color:#fff}button.danger:hover{background:#f
 .toast.bad{background:var(--bad);border-color:var(--bad)}
 .toast[hidden]{display:none}
 @keyframes tin{from{opacity:0;transform:translateY(-14px)}}
+#btnSound[aria-pressed="true"] .off,#btnSound[aria-pressed="false"] .on{display:none}
 /* 聊天：右下角的聊天方塊（不擋住遊戲）＋從右往左飄的彈幕 */
 .tb{position:relative}.tb[hidden]{display:none}
 .tb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
@@ -408,6 +409,7 @@ body.onScreen{overflow:hidden}
  <h2>設定</h2>
  <div class="setList">
   <button id="btnConn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg> 連線資訊</button>
+  <button id="btnSound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9l5 6M21 9l-5 6"/></svg> <span id="soundLbl">提示音效：開</span></button>
   <button id="btnNew">結束遊戲</button>
   <button id="btnLeave" class="danger"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg> 離開房間</button>
  </div>
@@ -1018,13 +1020,42 @@ function renderMe() {
 }
 // 換人時跳出提示：聯機時「輪到你了」；同一台裝置有兩個以上真人時「輪到 某某」
 let lastTurn = '';
+// ---- 提示音效：輪到自己時「叮咚」兩聲（用 Web Audio 合成，不用下載音檔）----
+let soundOn = true; try { soundOn = localStorage.getItem('fkly-sound') !== '0'; } catch {}
+let audioCtx = null;
+function audio() {
+  if (!audioCtx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; audioCtx = new A(); }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+// 手機瀏覽器要先有一次點擊才能出聲，所以第一次點畫面時先把音效準備好
+addEventListener('pointerdown', () => { if (soundOn) audio(); }, { once: true, capture: true });
+function chime() {
+  if (!soundOn) return;
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime + 0.02;
+  [[880, 0], [1320, 0.16]].forEach(([f, d]) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.25, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + 0.45);
+    o.connect(g).connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + 0.5);
+  });
+}
+function paintSound() { $('#btnSound').setAttribute('aria-pressed', String(soundOn)); $('#soundLbl').textContent = '提示音效：' + (soundOn ? '開' : '關'); }
+$('#btnSound').onclick = () => {
+  soundOn = !soundOn; try { localStorage.setItem('fkly-sound', soundOn ? '1' : '0'); } catch {}
+  paintSound(); if (soundOn) chime();
+  clearTimeout(setTimer); setTimer = setTimeout(() => $('#dlgSet').open && $('#dlgSet').close(), 2500); drainBorder($('#dlgSet'), 2.5);
+};
+paintSound();
 function turnToast() {
   if (!G || G.phase === 'over') return;
   const k = G.id + ':' + G.cur;
   if (k === lastTurn) return;
   const first = !lastTurn.startsWith(G.id + ':'); lastTurn = k;
-  if (first && G.log.length <= 2) { toast(human() && net.role ? '抽籤結果：你先開始' : `抽籤結果：${P().name} 先開始`); return; }
+  if (first && G.log.length <= 2) { toast(human() && net.role ? '抽籤結果：你先開始' : `抽籤結果：${P().name} 先開始`); if (human() && net.role) chime(); return; }
   if (!human()) return;
+  if (!first) chime();
   if (net.role) toast('輪到你了');
   else if (!first && G.players.filter(p => !p.ai).length > 1) toast(`輪到 ${P().name}`);
 }
@@ -1201,8 +1232,9 @@ const PEER_ERR = {
   'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
 };
 // ====== 共用介面：訊息、確認視窗、設定、連線資訊、更新紀錄 ======
-const BUILD = '2026.12.23-f';
+const BUILD = '2026.12.23-g';
 const CHANGELOG = [
+  ['2026-12-23', '輪到自己時有提示音效（設定裡可以關掉）'],
   ['2026-12-23', '線上遊戲可以聊天，訊息會變成彈幕飄過畫面'],
   ['2026-12-23', '重複的高等級板塊換成新形狀'],
   ['2026-12-23', '新增瘋狂模式'],
