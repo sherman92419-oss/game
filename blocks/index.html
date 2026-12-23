@@ -34,6 +34,29 @@ button.danger{background:var(--bad);color:#fff}button.danger:hover{background:#f
 .toast.bad{background:var(--bad);border-color:var(--bad)}
 .toast[hidden]{display:none}
 @keyframes tin{from{opacity:0;transform:translateY(-14px)}}
+/* 聊天：右下角的聊天方塊（不擋住遊戲）＋從右往左飄的彈幕 */
+.tb{position:relative}.tb[hidden]{display:none}
+.tb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
+.tb .dot[hidden]{display:none}
+#dlgChat{position:fixed;inset:auto 12px calc(var(--dockH,80px) + 10px) auto;margin:0;width:min(360px,calc(100vw - 24px));max-height:min(60vh,460px);padding:0;display:none;flex-direction:column;border:1px solid #4a4d55;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:60}
+#dlgChat[open]{display:flex}
+#dlgChat .chd{display:flex;align-items:center;gap:8px;padding:10px 8px 8px 16px;border-bottom:1px solid #44474e}
+#dlgChat .chd h2{margin:0;font-size:17px;flex:1}
+#chatList{list-style:none;margin:0;padding:10px 14px;overflow-y:auto;flex:1;min-height:120px;display:grid;gap:8px;align-content:start}
+#chatList li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+#chatList .lav{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff}
+#chatList b{font-size:13px;color:var(--mute);font-weight:700}#chatList b .tag{vertical-align:0}
+#chatList p{margin:1px 0 0;word-break:break-word;line-height:1.4}
+#chatList .empty{display:block;color:var(--mute);text-align:center;padding:20px 0}
+#chatForm{display:flex;gap:6px;padding:10px;border-top:1px solid #44474e}
+#chatForm input{flex:1;min-width:0;min-height:42px;border-radius:8px;border:1px solid #50535b;background:#2a2c31;color:var(--ink);padding:0 12px;font:inherit}
+#chatForm button{min-height:42px}
+#chatOpts{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:0 14px 12px;cursor:pointer}
+#chatOpts input{width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
+#danmaku{position:fixed;left:0;right:0;top:70px;height:44vh;pointer-events:none;z-index:70;overflow:hidden}
+#danmaku span{position:absolute;left:100%;white-space:nowrap;font-size:20px;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px rgba(0,0,0,.8);will-change:transform}
+#danmaku span i{font-style:normal;margin-right:6px}
+@media(max-width:600px){#danmaku{top:110px}#danmaku span{font-size:17px}#dlgChat{right:8px;width:calc(100vw - 16px)}}
 /* 倒數邊框：白色邊框沿著視窗慢慢消失 */
 .drain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .drain rect{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:100;stroke-dashoffset:0;animation:drain var(--t,2.5s) linear forwards}
@@ -285,6 +308,7 @@ body.onScreen{overflow:hidden}
  <div id="status"></div>
  <div class="tbBtns">
   <button id="btnRules" class="tb" aria-label="規則"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg><span>規則</span></button>
+  <button id="btnChat" class="tb" aria-label="聊天" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>聊天</span><b class="dot" id="chatDot" hidden></b></button>
   <button id="btnSet" class="tb" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>設定</span></button>
  </div>
 </header>
@@ -389,6 +413,15 @@ body.onScreen{overflow:hidden}
  </div>
  <button id="btnCloseSet">關閉</button>
 </dialog>
+
+<!-- 聊天方塊：不是全螢幕視窗，打字時還看得到遊戲和彈幕 -->
+<dialog id="dlgChat" aria-labelledby="chatTitle">
+ <div class="chd"><h2 id="chatTitle">聊天</h2><button type="button" class="ib" id="btnCloseChat" aria-label="關閉聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <ul id="chatList" aria-live="polite"></ul>
+ <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="60" placeholder="說點什麼…" aria-label="聊天訊息" enterkeyhint="send"><button type="submit" class="primary">送出</button></form>
+ <label id="chatOpts"><input type="checkbox" id="chatDanmaku"> 顯示彈幕（訊息從右邊飄到左邊）</label>
+</dialog>
+<div id="danmaku" aria-hidden="true"></div>
 
 <!-- 連線資訊 -->
 <dialog id="dlgConn">
@@ -971,6 +1004,8 @@ function renderStatus() {
 function render() { renderSupply(); renderSeats(); renderHand(); renderLog(); renderStatus(); renderMe(); turnToast(); scheduleAI(); if (net.role === 'host') netBroadcast(); }
 // 頂端左邊：自己（聯機時是自己的座位；同一台裝置時是輪到的人），輪到時加紫色框
 function renderMe() {
+  $('#btnChat').hidden = !(net.role && G);
+  if (!G && $('#dlgChat').open) $('#dlgChat').close();
   const box = $('#meBox');
   if (!G) { box.hidden = true; return; }
   const i = net.role ? net.seat : G.cur, p = G.players[i];
@@ -1096,10 +1131,10 @@ let lastW = 0;
 const ro = new ResizeObserver(() => { const w = $('#table').clientWidth; if (G && w !== lastW) { lastW = w; renderSeats(); } });
 ro.observe($('#table'));
 // 頁面底部留出跟下方工具列一樣高的空間，避免擋住公園
-const dockRo = new ResizeObserver(() => { document.body.style.paddingBottom = $('#dock').offsetHeight + 16 + 'px'; });
+const dockRo = new ResizeObserver(() => { document.body.style.paddingBottom = $('#dock').offsetHeight + 16 + 'px'; document.body.style.setProperty('--dockH', $('#dock').offsetHeight + 'px'); });
 dockRo.observe($('#dock'));
 addEventListener('keydown', e => {
-  if (!human() || document.querySelector('dialog[open]')) return;
+  if (!human() || document.querySelector('dialog[open]:not(#dlgChat)') || e.target.closest?.('input,textarea,select')) return;
   if (e.key === 'r' || e.key === 'R') doRot();
   else if (e.key === 'f' || e.key === 'F') doFlip();
   else if (e.key === 'Enter') userConfirm();
@@ -1166,8 +1201,9 @@ const PEER_ERR = {
   'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
 };
 // ====== 共用介面：訊息、確認視窗、設定、連線資訊、更新紀錄 ======
-const BUILD = '2026.12.23-e';
+const BUILD = '2026.12.23-f';
 const CHANGELOG = [
+  ['2026-12-23', '線上遊戲可以聊天，訊息會變成彈幕飄過畫面'],
   ['2026-12-23', '重複的高等級板塊換成新形狀'],
   ['2026-12-23', '新增瘋狂模式'],
   ['2026-12-23', '初始板塊下方加上入口'],
@@ -1259,7 +1295,71 @@ function netReset() {
   try { net.peer?.destroy(); } catch {}
   Object.assign(net, { role: null, seat: 0, peer: null, code: '', conns: [], host: null, members: [], ai: [], started: false });
   netBar('');
+  chat.list = []; chat.unread = 0; $('#dlgChat').close(); $('#danmaku').innerHTML = ''; renderChat();
 }
+
+// ====== 聊天與彈幕（只有聯機時有）======
+// 訊息都經過房主：加入的人把文字送給房主，房主加上名字和顏色後轉給所有人
+const chat = { list: [], unread: 0, lanes: [], danmaku: true };
+try { chat.danmaku = localStorage.getItem('fkly-danmaku') !== '0'; } catch {}
+const cleanChat = t => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+function chatAdd(m, fly = true) {
+  const msg = { name: cleanName(m?.name) || '玩家', color: /^#[0-9a-f]{6}$/i.test(m?.color) ? m.color : '#5a6170', text: cleanChat(m?.text), seat: Number.isInteger(m?.seat) ? m.seat : -1 };
+  if (!msg.text) return;
+  chat.list.push(msg); if (chat.list.length > 100) chat.list.shift();
+  if (!$('#dlgChat').open) chat.unread++;
+  renderChat();
+  if (fly) danmaku(msg);
+}
+function renderChat() {
+  const dot = $('#chatDot'); dot.hidden = !chat.unread; dot.textContent = chat.unread > 9 ? '9+' : chat.unread;
+  if (!$('#dlgChat').open) return;
+  const ul = $('#chatList');
+  ul.innerHTML = chat.list.length ? chat.list.map(m => `<li><span class="lav" style="background:${m.color}">${esc(firstChar(m.name))}</span><div><b>${esc(m.name)}${m.seat === net.seat ? '<span class="tag me">你</span>' : ''}</b><p>${esc(m.text)}</p></div></li>`).join('')
+    : '<li class="empty">還沒有人說話，打聲招呼吧！</li>';
+  ul.scrollTop = ul.scrollHeight;
+}
+// 彈幕：挑最久沒用的那一行，從右邊飄到左邊
+function danmaku(m) {
+  if (!chat.danmaku || !G) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { toast(`${m.name}：${m.text}`); return; }
+  const box = $('#danmaku'), H = mobile() ? 30 : 34, rows = Math.max(1, Math.floor(box.clientHeight / H)), now = Date.now();
+  let lane = 0; for (let i = 0; i < rows; i++) if ((chat.lanes[i] || 0) < (chat.lanes[lane] || 0)) lane = i;
+  const el = document.createElement('span');
+  el.innerHTML = `<i style="color:${m.color}">${esc(m.name)}</i>${esc(m.text)}`;
+  el.style.top = lane * H + 'px'; box.appendChild(el);
+  const dist = innerWidth + el.offsetWidth + 20, speed = mobile() ? 90 : 160; // 每秒幾個像素
+  chat.lanes[lane] = now + (el.offsetWidth + 60) / speed * 1000; // 前一則完全離開右邊才再用這一行
+  el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-dist}px)` }], { duration: dist / speed * 1000, easing: 'linear' }).onfinish = () => el.remove();
+}
+function sendChat(text) {
+  text = cleanChat(text); if (!text || !net.role) return;
+  if (net.role === 'client') {
+    // 房主每 0.6 秒只收一則，太快的訊息排隊稍後送出，不會被吃掉
+    const wait = Math.max(0, (chat.nextAt || 0) - Date.now()); chat.nextAt = Date.now() + wait + 650;
+    setTimeout(() => net.host?.open && net.host.send({ type: 'chat', text }), wait); return;
+  }
+  hostChat(net.seat, net.name, text);
+}
+// 房主：加上名字、顏色，自己顯示並轉給所有人
+function hostChat(seat, name, text) {
+  const p = G?.players[seat];
+  const m = { name: p?.name || name, color: p?.color || nameColor(name), text: cleanChat(text), seat };
+  if (!m.text) return;
+  chatAdd(m);
+  net.conns.forEach(c => c.open && c.send({ type: 'chat', m }));
+}
+function openChat() {
+  chat.unread = 0; const d = $('#dlgChat');
+  if (!d.open) d.show();
+  renderChat(); $('#chatInput').focus();
+}
+$('#btnChat').onclick = () => $('#dlgChat').open ? $('#dlgChat').close() : openChat();
+$('#btnCloseChat').onclick = () => $('#dlgChat').close();
+$('#dlgChat').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('#dlgChat').close(); $('#btnChat').focus(); } });
+$('#chatForm').onsubmit = e => { e.preventDefault(); const i = $('#chatInput'); sendChat(i.value); i.value = ''; i.focus(); };
+$('#chatDanmaku').checked = chat.danmaku;
+$('#chatDanmaku').onchange = e => { chat.danmaku = e.target.checked; try { localStorage.setItem('fkly-danmaku', chat.danmaku ? '1' : '0'); } catch {} if (!chat.danmaku) $('#danmaku').innerHTML = ''; };
 
 // ====== 畫面切換：首頁、等待室、遊戲 ======
 function showScreen(name) {
@@ -1360,9 +1460,14 @@ function hostData(conn, d) {
       conn.name = name; conn.seat = i; net.conns.push(conn);
       log(`${p.name} 重新連線`);
       conn.send({ type: 'start', seat: i });
+      conn.send({ type: 'chatlog', list: chat.list });
       render();
     }
     return;
+  }
+  if (d.type === 'chat' && net.started && net.conns.includes(conn)) {
+    const now = Date.now(); if (now - (conn.chatAt || 0) < 600) return; conn.chatAt = now;
+    hostChat(conn.seat, conn.name, d.text); return;
   }
   if (d.type === 'rename' && !net.started && net.conns.includes(conn)) { conn.name = cleanName(d.name) || conn.name; renderLobby(); lobbyBroadcast(); return; }
   if (d.type === 'act' && net.started && net.conns.includes(conn)) applyAct(d.a, conn.seat);
@@ -1463,6 +1568,8 @@ function clientData(d) {
     if ($('#lobby').hidden) showScreen('lobby');
     return;
   }
+  if (d.type === 'chat') { chatAdd(d.m); return; }
+  if (d.type === 'chatlog' && Array.isArray(d.list)) { chat.list = []; d.list.slice(-100).forEach(m => chatAdd(m, false)); chat.unread = 0; renderChat(); return; }
   if (d.type === 'lobby-reset') { net.started = false; G = null; sel = null; pend = null; $('#dlgEnd').close(); render(); return; }
   if (d.type === 'start') { net.seat = +d.seat; net.started = true; $('#btnJoin').disabled = false; ['#dlgSetup', '#dlgEnd'].forEach(s => $(s).close()); showScreen(null); netBar(''); return; }
   if (d.type === 'state' && d.G && fits(d.G)) {
