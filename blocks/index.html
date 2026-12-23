@@ -71,6 +71,8 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
 .panel{background:var(--seat);border-radius:14px;padding:12px 14px}
 .panel h2{font-size:15px;margin:0 0 8px}
 #supplyHd{display:flex;align-items:center;gap:8px}
+#supplyHd>span:first-child{white-space:nowrap;flex:none}
+.pick.pile{min-width:96px}
 #supplyHd .chev,#supplySum{display:none}
 .panel+.panel{margin-top:12px}
 .cat{margin-bottom:10px}
@@ -313,10 +315,10 @@ body.onScreen{overflow:hidden}
 <dialog id="dlgRules">
  <h2>規則</h2>
  <ol class="rules">
-  <li><b>設置</b>：每人隨機拿 1 塊初始板塊。12 塊公用板塊放成一堆，全部公開，點「公用板塊」可以看全部。小型板塊：1 格、2 格全部使用，兩種 3 格每人各 4 個。低等級板塊每種一疊：2 人用 6、4、2 分，3 人用 6～2 分，4 人用 7～1 分。高等級板塊全部使用。雕像：2 人用 2、4…16，3 人用 3～14，4 人用 1～16。</li>
+  <li><b>設置</b>：每人隨機拿 1 塊初始板塊。12 塊公用板塊洗牌後分成兩堆，每堆 6 塊。小型板塊：1 格、2 格全部使用，兩種 3 格每人各 4 個。低等級板塊每種一疊：2 人用 6、4、2 分，3 人用 6～2 分，4 人用 7～1 分。高等級板塊全部使用。雕像：2 人用 2、4…16，3 人用 3～14，4 人用 1～16。</li>
   <li><b>起始板塊</b>：第 1 位 1 格、第 2 位 2 格、第 3 位 2 格（3 人局改拿直 3 格）、第 4 位直 3 格。</li>
   <li><b>A. 放 1 塊板塊</b>：先點格子預覽，可旋轉、翻面或移動位置，確定後按「確定放置」；不能重疊、不能超出區塊板（可跨相鄰的區塊板）、不能蓋坑洞；第一塊以後必須邊對邊貼著已放的板塊。手上沒板塊或放不下時，跳過回合並免費拿 1 個小型板塊。</li>
-  <li><b>B. 結算圖示</b>：小推車→小型；水泥車→低等級或小型；怪手→高等級、低等級或小型；施工人員→從剩下的公用板塊任選 1 塊，貼著既有區塊板放（不能放在初始板塊下方，最多 4 塊）。</li>
+  <li><b>B. 結算圖示</b>：小推車→小型；水泥車→低等級或小型；怪手→高等級、低等級或小型；施工人員→從兩堆公用板塊最上面二選一，貼著既有區塊板放（不能放在初始板塊下方，最多 4 塊）。</li>
   <li><b>C. 放雕像</b>：區塊板除了坑洞以外都填滿時，拿目前最高分的雕像放在坑洞上。</li>
   <li><b>結束</b>：有人填滿 4 塊區塊板後，其他玩家各再玩 1 回合。分數＝低等級＋高等級＋雕像，小型不計分；平手比手上剩下板塊的分數。</li>
  </ol>
@@ -445,6 +447,10 @@ const CELL = 34, GAP = 10, BW = CELL * 4 + GAP;
 // ====== 工具 ======
 const $ = s => document.querySelector(s);
 const key = (x, y) => x + ',' + y;
+// 公用板塊：兩堆，只有最上面那塊可以拿
+const previewPiles = () => { const b = CONFIG.sharedBoards.map(parseBoard), h = Math.ceil(b.length / 2); return [b.slice(0, h), b.slice(h)]; };
+const piles = () => G ? G.piles : previewPiles();
+const poolLeft = () => piles().reduce((a, x) => a + x.length, 0);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = cs => { const mr = Math.min(...cs.map(c => c[0])), mc = Math.min(...cs.map(c => c[1])); return cs.map(([r, c]) => [r - mr, c - mc]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); };
 const rot = cs => norm(cs.map(([r, c]) => [c, -r]));
@@ -468,15 +474,16 @@ function newGame(names, ai = []) {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), // 每一局的編號（座位折疊用）
     cur: 0, phase: 'place', queue: [], finalRound: false, endAt: null, log: [], uid: 1,
     supply: { S: {}, M: {}, L: {} }, statues: [...CONFIG.statuesByN[n]], statueSet: [...CONFIG.statuesByN[n]],
-    pool: [], picked: null,
+    piles: [[], []], picked: null, // 公用板塊兩堆；picked = 選了哪一堆
   };
   // 小型：1 格、2 格全部使用；3 格的兩種每人各 4 個
   PIECES.S.forEach(d => G.supply.S[d.type] = d.cells.length === 3 ? CONFIG.small3PerPlayer * n : d.count);
   // 低等級：依人數挑分數；高等級全部使用
   PIECES.M.forEach(d => G.supply.M[d.type] = CONFIG.mediumByN[n].filter(v => v <= d.top));
   PIECES.L.forEach(d => G.supply.L[d.type] = [...d.values]);
-  // 12 塊公用板塊放成一堆，全部公開，拿的時候可任選一塊
-  G.pool = CONFIG.sharedBoards.map(parseBoard);
+  // 12 塊公用板塊洗牌後分成兩堆各 6 塊，拿的時候只能從兩堆最上面二選一
+  const shared = shuffle(CONFIG.sharedBoards.map(parseBoard)), half = Math.ceil(shared.length / 2);
+  G.piles = [shared.slice(0, half), shared.slice(half)];
   // 初始板塊洗牌後每人發一塊
   const starts = shuffle(CONFIG.startBoards.map(parseBoard));
   G.players.forEach((p, i) => {
@@ -553,7 +560,7 @@ function processQueue() {
     const t = G.queue[0];
     if (t === 'P') { G.queue.shift(); continue; }
     if ('SML'.includes(t) && !allowed(t).length) { log(`可以拿的板塊都沒了，略過${ICONS[t].tool}`); G.queue.shift(); continue; }
-    if (t === 'B' && (p.boards.length >= CONFIG.maxBoards || !G.pool.length || !validSlots(p).length)) { log('不能再擴建，略過施工人員'); G.queue.shift(); continue; }
+    if (t === 'B' && (p.boards.length >= CONFIG.maxBoards || !poolLeft() || !validSlots(p).length)) { log('不能再擴建，略過施工人員'); G.queue.shift(); continue; }
     G.phase = 'reward'; render();
     if (t === 'B' && G.picked == null && human()) openPool(); // 拿公用板塊時自動打開清單
     return;
@@ -561,18 +568,23 @@ function processQueue() {
   if (G.skipping) { G.skipping = false; endTurn(); return; }
   finishTurn();
 }
-// 選一塊公用板塊（選了之後還沒放之前可以換）
+// 選一堆公用板塊最上面那塊（選了之後還沒放之前可以換另一堆）
 function takePool(i) {
-  if (G.phase !== 'reward' || G.queue[0] !== 'B' || !G.pool[i]) return;
+  if (G.phase !== 'reward' || G.queue[0] !== 'B' || !G.piles[i]?.length) return;
   G.picked = i; $('#dlgPool').close(); render();
 }
 const choosingBoard = () => G?.phase === 'reward' && G.queue[0] === 'B';
 function openPool() {
   const ch = choosingBoard();
-  $('#poolHint').textContent = ch ? `${P().name}：點一塊要擴建的公用板塊` : `剩下 ${G ? G.pool.length : CONFIG.sharedBoards.length} 塊公用板塊`;
-  const list = G ? G.pool : CONFIG.sharedBoards.map(parseBoard);
-  $('#poolList').innerHTML = list.length ? list.map((b, i) => `<button type="button" class="pick ${ch ? 'on' : ''} ${G?.picked === i ? 'sel' : ''}" data-pool="${i}" ${ch ? '' : 'tabindex="-1"'}>${miniBoard(b, 20)}</button>`).join('') : '<span class="none">已經拿完了</span>';
+  $('#poolHint').textContent = ch ? `${P().name}：從兩堆最上面選一塊來擴建` : `公用板塊分成兩堆，只能拿最上面那塊（剩 ${poolLeft()} 塊）`;
+  $('#poolList').innerHTML = pileButtons(ch, 20);
   if (!$('#dlgPool').open) $('#dlgPool').showModal();
+}
+// 兩堆公用板塊的按鈕（供應區和清單共用）
+function pileButtons(ch, size) {
+  return piles().map((pl, i) => pl.length
+    ? `<button type="button" class="pick pile ${ch ? 'on' : ''} ${G?.picked === i ? 'sel' : ''}" data-pool="${i}" ${ch ? '' : 'tabindex="-1"'} aria-label="第 ${i + 1} 堆，剩 ${pl.length} 塊">${miniBoard(pl[0], size)}<span>第 ${i + 1} 堆・剩 ${pl.length}</span></button>`
+    : `<button type="button" class="pick pile empty" tabindex="-1" disabled><span>第 ${i + 1} 堆</span><span>拿完了</span></button>`).join('');
 }
 function takeSupply(cat, type) {
   if (G.phase !== 'reward' || !allowed(G.queue[0]).includes(cat)) return;
@@ -585,7 +597,7 @@ function takeSupply(cat, type) {
 }
 function takeSlot(bx, by) {
   if (G.phase !== 'reward' || G.queue[0] !== 'B' || G.picked == null) return;
-  addBoard(P(), bx, by, G.pool.splice(G.picked, 1)[0]);
+  addBoard(P(), bx, by, G.piles[G.picked].shift());
   G.picked = null;
   log(`${P().name} 擴建了一塊區塊板`);
   G.queue.shift(); processQueue();
@@ -632,7 +644,7 @@ function renderSupply() {
   $('#supplyHd').setAttribute('aria-expanded', String(!supplyFold));
   if (G) {
     const cnt = c => Object.values(G.supply[c]).reduce((a, v) => a + (Array.isArray(v) ? v.length : v), 0);
-    $('#supplySum').textContent = `小型 ${cnt('S')}・低等級 ${cnt('M')}・高等級 ${cnt('L')}・公用 ${G.pool.length}`;
+    $('#supplySum').textContent = `小型 ${cnt('S')}・低等級 ${cnt('M')}・高等級 ${cnt('L')}・公用 ${G.piles[0].length}+${G.piles[1].length}`;
   }
   $('#supply').innerHTML = ['S', 'M', 'L'].map(cat => `<div class="cat"><h3 class="ch">${ico(cat, 20)} ${CAT_NAME[cat]}板塊（${ICONS[cat].tool}）</h3><div class="row">${PIECES[cat].map(d => {
     const v = G ? G.supply[cat][d.type] : (cat === 'S' ? d.count : d.values);
@@ -641,8 +653,7 @@ function renderSupply() {
     return `<button class="pick ${on ? 'on' : ''} ${left ? '' : 'empty'}" ${on ? '' : 'tabindex="-1"'} data-cat="${cat}" data-type="${d.type}">${mini(d.cells, cat)}<span>${cat === 'S' ? '0 分' : left ? top + ' 分' : '—'}</span><span>剩 ${left}</span></button>`;
   }).join('')}</div></div>`).join('') +
   `<div class="cat"><h3 class="ch">${ico('B', 20)} 公用板塊（施工人員）</h3><div class="row">` +
-  `<button type="button" class="pick wide ${want === 'B' ? 'on' : ''}" data-openpool="1">${(G ? G.pool : CONFIG.sharedBoards).length ? miniBoard(G ? (G.picked != null ? G.pool[G.picked] : G.pool[0]) : parseBoard(CONFIG.sharedBoards[0])) : '<span>—</span>'}` +
-  `<span>剩 ${(G ? G.pool : CONFIG.sharedBoards).length} 塊・${want === 'B' ? (G.picked != null ? '已選，點這裡可換' : '點這裡挑一塊') : '點這裡看全部'}</span></button></div></div>`;
+  pileButtons(want === 'B' && human(), 16) + `</div></div>`;
   const set = G ? G.statueSet : CONFIG.statuesByN[4];
   $('#statues').innerHTML = set.map((v, i) => `<span class="tok ${G && i < set.length - G.statues.length ? 'gone' : ''}">${v}</span>`).join('');
 }
@@ -819,7 +830,7 @@ function renderStatus() {
     : `輪到 ${nm}${fin}：選一個板塊，點公園的格子預覽位置（R 旋轉、F 翻面）`;
   else {
     const t = G.queue[0];
-    const what = t === 'B' ? (G.picked == null ? '從<b>公用板塊</b>挑一塊' : '點黃色虛線框選擴建位置（點「公用板塊」可換一塊）')
+    const what = t === 'B' ? (G.picked == null ? '從<b>兩堆公用板塊</b>最上面選一塊' : '點黃色虛線框選擴建位置（可以改選另一堆）')
       : `從供應區挑一個${allowed(t).map(c => `<b>${CAT_NAME[c]}</b>`).join('或')}板塊`;
     s.innerHTML = `${nm}${G.skipping ? '跳過回合' : '獲得獎勵'}：${what}（還有 ${G.queue.length} 個）`;
   }
@@ -864,7 +875,7 @@ function scheduleAI() {
 // 評估一個放法：分數高的板塊先放、蓋到的圖示越好越多、貼邊不留洞、能完成區塊板最好
 function aiScore(p, pc, abs) {
   const set = new Set(abs.map(a => key(...a)));
-  const W = { S: 1.5, M: 3, L: 5, B: p.boards.length < CONFIG.maxBoards && G.pool.length ? 4.5 : 0, P: 0 };
+  const W = { S: 1.5, M: 3, L: 5, B: p.boards.length < CONFIG.maxBoards && poolLeft() ? 4.5 : 0, P: 0 };
   let s = pc.value * 1.5 + abs.length;
   abs.forEach(([x, y]) => {
     const g = p.grid[key(x, y)]; if (g.icon) s += W[g.icon];
@@ -906,8 +917,8 @@ function aiStep() {
   const t = G.queue[0];
   if (t === 'B') {
     if (G.picked == null) {
-      let bi = 0; G.pool.forEach((b, i) => { if (boardWorth(b) > boardWorth(G.pool[bi])) bi = i; });
-      takePool(bi);
+      const ok = [0, 1].filter(i => G.piles[i].length);
+      takePool(ok.reduce((bi, i) => boardWorth(G.piles[i][0]) > boardWorth(G.piles[bi][0]) ? i : bi, ok[0]));
     } else {
       // 優先往左右擴建，維持一排
       const sl = validSlots(p).sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0]) - Math.abs(b[0])));
@@ -940,7 +951,8 @@ $('#supplyHd').setAttribute('role', 'button'); $('#supplyHd').tabIndex = 0;
 $('#supplyHd').onclick = () => { if (!mobile()) return; supplyFold = !supplyFold; renderSupply(); };
 $('#supplyHd').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('#supplyHd').click(); } };
 $('#supply').onclick = e => {
-  if (e.target.closest('[data-openpool]')) { openPool(); return; }
+  const pl = e.target.closest('[data-pool]');
+  if (pl) { if (choosingBoard() && human()) act({ t: 'pool', i: +pl.dataset.pool }); else openPool(); return; }
   const b = e.target.closest('.pick.on'); if (b && human()) act({ t: 'supply', cat: b.dataset.cat, type: b.dataset.type });
 };
 $('#poolList').onclick = e => { const b = e.target.closest('[data-pool]'); if (b && choosingBoard() && human()) { act({ t: 'pool', i: +b.dataset.pool }); $('#dlgPool').close(); } };
@@ -1300,7 +1312,7 @@ $('#btnCloseRules').onclick = () => $('#dlgRules').close();
 // 重新載入時保留遊戲進度（只有 claude.ai 上有這個功能）
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ G }));
-const fits = g => Array.isArray(g.pool) && g.statueSet && ['S', 'M', 'L'].every(c => PIECES[c].every(d => d.type in (g.supply?.[c] || {})));
+const fits = g => Array.isArray(g.piles) && g.piles.length === 2 && g.piles.every(Array.isArray) && g.statueSet && ['S', 'M', 'L'].every(c => PIECES[c].every(d => d.type in (g.supply?.[c] || {})));
 const roomFromUrl = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const boot = d => {
   if (!roomFromUrl && d?.G && fits(d.G)) { G = d.G; view = G.cur; if (G.phase === 'place' && P().hand.length) select(0); render(); showScreen(null); return; }
