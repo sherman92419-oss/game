@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>月夜花園</title>
+<meta name="description" content="月夜花園：5 到 10 人的線上陣營推理遊戲。守花人想把花苞送進月光花壇、讓月花平安綻放；剪花人藏在其中，想剪下月花。">
+<meta name="theme-color" content="#2b2d31">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231d2030'/%3E%3Cpath d='M21 6a10 10 0 1 0 5 15A8 8 0 0 1 21 6z' fill='%23f4e7b0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2b2d31;--seat:#36393f;--seat2:#42464d;--ink:#eceef1;--mute:#a7acb4;--dark:#1d1f23;--line:#4a4d55;
+ --light:#f4e7b0;--lightC:#e8c95a;--darkC:#e5484d;--bud:#f08bb8;--leaf:#a08a63;--moon:#f4e7b0;
+ --gold:#ffd23f;--bad:#e5484d;--turn:#a855f7;--turnBg:rgba(168,85,247,.13)} /* 紫色＝輪到誰；黃色＝可以點的東西 */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:40px;padding:6px 14px;background:var(--seat2);color:var(--ink);font-weight:700}
+button:hover{background:#50555d}button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:#e3e5e8;color:#202225}button.primary:hover{background:#cfd2d6}
+button.danger{background:var(--bad);color:#fff}button.danger:hover{background:#f06a6e}
+button:focus-visible,.pick:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;min-height:44px;border-radius:8px;border:1px solid #50535b;background:#1f2125;color:var(--ink);padding:0 12px}
+.ib{background:transparent;min-height:40px;min-width:40px;padding:0;display:inline-grid;place-items:center;border:1px solid transparent}
+.ib:hover{background:#40434a}
+.tb{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--line);position:relative}
+.tb:hover{background:#40434a}
+.tb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
+svg{flex:none}
+.mute{color:var(--mute)}
+.lav{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-weight:900;color:#fff;flex:none;font-size:15px}
+.lav.ai{background:#5a6170}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:#4a4f58;color:#fff;white-space:nowrap;line-height:1.5}
+.tag.me{background:var(--turn)}.tag.must{background:var(--gold);color:#222}.tag.off{background:#666}.tag.start{background:#2f3a5c;color:var(--moon)}
+.tag.light{background:#6b5a1f;color:var(--light)}.tag.dark{background:#6d2427;color:#ffd5d6}
+/* 訊息：從上方滑進來，一個接一個 */
+#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92vw,480px)}
+.toast{background:#111214;color:#fff;border:1px solid #3f4147;padding:8px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.45);font-weight:700;font-size:14px;text-align:center;animation:tin .22s ease-out;transition:opacity .22s,transform .22s}
+.toast.out{opacity:0;transform:translateY(-14px)}
+@keyframes tin{from{opacity:0;transform:translateY(-14px)}}
+#netBar{position:fixed;left:0;right:0;bottom:0;z-index:85;background:var(--bad);color:#fff;text-align:center;font-weight:700;padding:8px 12px}
+/* 視窗 */
+dialog{border:0;border-radius:14px;padding:24px;width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 28px);background:var(--seat);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(10,11,14,.6)}
+dialog h2{margin:0 0 12px;font-size:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.opts{display:grid;gap:8px}.opts button{display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:46px}
+.drain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.drain rect{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:100;stroke-dashoffset:0;animation:drain var(--t,2.5s) linear forwards}
+@keyframes drain{to{stroke-dashoffset:100}}
+#dlgRules dl{display:grid;gap:12px;margin:0}#dlgRules dt{font-weight:900}#dlgRules dd{margin:2px 0 0;color:#d7dae0}
+#dlgRules table{border-collapse:collapse;width:100%;font-size:14px}#dlgRules td,#dlgRules th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}.timeline li{display:grid;grid-template-columns:96px 1fr;gap:8px}.timeline b{color:#fff}
+/* 首頁 */
+.corner{position:fixed;top:12px;display:flex;gap:6px;z-index:5}.corner.l{left:12px}.corner.r{right:12px}
+#home{min-height:100dvh;display:grid;place-items:center;padding:70px 20px 60px}
+.homebox{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;max-width:900px;width:100%}
+.brand h1{font-size:54px;margin:8px 0 4px;font-weight:900;letter-spacing:2px}
+.brand p{margin:0;color:#d7dae0}
+.hero{display:flex;gap:10px}
+.homeform{display:grid;gap:12px}
+.homeform label{font-size:13px;color:var(--mute)}
+.joinrow{display:flex;gap:8px}.joinrow input{flex:1;text-transform:uppercase;letter-spacing:3px;font-weight:700}
+#homeMsg{min-height:22px;color:var(--bad);font-weight:700;font-size:14px}
+.build{position:fixed;right:14px;bottom:12px;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
+.build button{min-height:32px;min-width:32px}
+@media(max-width:720px){.homebox{grid-template-columns:1fr;gap:24px}.brand h1{font-size:42px}}
+/* 等待室 */
+#lobby{min-height:100dvh;padding:70px 16px 40px;display:grid;justify-items:center;align-content:start}
+.lobbybox{width:min(520px,100%);display:grid;gap:14px}
+.share{display:flex;align-items:center;gap:20px}
+#qrBox{width:132px;height:132px;background:#fff;border-radius:10px;padding:6px;cursor:pointer;display:grid;place-items:center;color:#222;font-size:12px;text-align:center;border:0}
+#qrBox svg{width:100%;height:100%}
+.code{font-size:40px;font-weight:900;letter-spacing:4px;display:flex;align-items:center;gap:6px}
+#lobbySeats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#lobbySeats li{display:flex;align-items:center;gap:10px;background:var(--seat);border-radius:10px;padding:6px 10px;min-height:48px}
+#lobbySeats li.empty{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+#lobbySeats .ln{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobbyNote{color:var(--mute);font-size:14px}
+/* 遊戲畫面 */
+#game{padding-bottom:var(--dockH,230px)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+#meBox{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:12px;border:2px solid transparent}
+#meBox.turn{border-color:var(--turn);background:var(--turnBg)}
+#meBox b{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meBox small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+#status{flex:1;font-weight:700;color:#d7dae0;text-align:center}
+.tbBtns{display:flex;gap:6px}
+@media(max-width:640px){.tb span.w{display:none}.tb{padding:6px 9px}#status{order:5;flex-basis:100%;font-size:14px}}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px;max-width:980px;margin:0 auto}
+.area{background:var(--seat);border-radius:12px;padding:10px 12px;display:grid;gap:4px;align-content:start}
+.area h3{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:6px}
+.area .num{font-size:24px;font-weight:900}
+.area .icons{display:flex;flex-wrap:wrap;gap:2px;min-height:22px}
+.area.sac{box-shadow:inset 0 0 0 1px #6b5a1f}.area.dead{box-shadow:inset 0 0 0 1px #6d2427}
+.area.safe.on{box-shadow:inset 0 0 0 2px var(--lightC);background:#3a3626}
+#roundTrack{display:flex;gap:6px;justify-content:center;padding:10px 14px 0;flex-wrap:wrap}
+#roundTrack i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;background:var(--seat);color:var(--mute)}
+#roundTrack i.done{background:#3a3f4b;color:#d7dae0}#roundTrack i.now{background:var(--turn);color:#fff}
+#skillBanner,#revealBox{max-width:980px;margin:10px auto 0;padding:0 14px}
+.banner{background:#2f3a5c;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center}
+.banner .tok{width:42px;height:42px;border-radius:50%;background:var(--moon);color:#1d2030;font-weight:900;font-size:20px;display:grid;place-items:center;flex:none}
+.reveal{background:var(--seat);border-radius:12px;padding:10px 14px}
+.reveal .cards{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.reveal .cards figure{margin:0;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute)}
+#seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px 14px;max-width:980px;margin:0 auto}
+.seat{background:var(--seat);border-radius:12px;padding:8px 10px;border:2px solid transparent;display:grid;gap:5px;text-align:left;font-weight:400;min-height:0;color:var(--ink)}
+.seat.turn{border-color:var(--turn);background:#3b3446}
+.seat.pick{border-color:var(--gold);cursor:pointer}.seat.pick:hover{background:#45433a}
+.seat.sel{background:#5a5324;border-color:var(--gold)}
+.seat .top{display:flex;align-items:center;gap:8px}
+.seat .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.seat .tags{display:flex;flex-wrap:wrap;gap:4px}
+.seat .info{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.backs{display:flex}.backs i{width:12px;height:17px;border-radius:3px;background:#2f3a5c;border:1px solid #56628a;margin-right:-4px}
+.seat .act{font-size:13px;font-weight:700;color:#d7dae0;min-height:20px}
+#logBox{max-width:980px;margin:0 auto 10px;padding:0 14px}
+#logBox summary{cursor:pointer;color:var(--mute);font-weight:700;padding:6px 0}
+#log{list-style:none;margin:0;padding:8px 12px;background:var(--dark);border-radius:10px;max-height:240px;overflow:auto;font-size:14px;display:grid;gap:3px}
+/* 底部：自己的手牌和動作 */
+#dock{position:fixed;left:0;right:0;bottom:0;background:#1f2125;border-top:1px solid #3a3d44;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:20}
+#dockIn{max-width:980px;margin:0 auto;display:grid;gap:8px}
+#prompt{font-weight:700;min-height:22px}
+#prompt.turn{color:#e9d5ff}
+.dockrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+#hand{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+#actions{display:flex;gap:8px;flex-wrap:wrap}
+#myInfo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card{width:64px;height:90px;border-radius:9px;background:#f6f1e3;display:grid;place-items:center;align-content:center;gap:2px;color:#2a2620;font-weight:900;font-size:13px;border:3px solid transparent;padding:0;position:relative}
+.card.flower{background:#fbf3d2}.card.bud{background:#fde3ef}.card.blade{background:#f6d6d6}.card.leaf{background:#e8dfcc}
+.card.pick{border-color:var(--gold);cursor:pointer}.card.pick:hover{transform:translateY(-3px)}
+.card.sel{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold);transform:translateY(-6px)}
+.card.small{width:44px;height:62px;font-size:11px;border-width:2px}
+.card.back{background:#2f3a5c;border-color:#56628a}
+.card:disabled{opacity:1;cursor:default}
+@media(max-width:640px){#board{grid-template-columns:repeat(3,1fr);gap:6px;padding:0 10px}.area{padding:8px}.area .num{font-size:19px}.area h3{font-size:12px;flex-direction:column}
+ #seats{grid-template-columns:repeat(2,1fr);padding:10px}.card{width:56px;height:80px}}
+/* 結束畫面 */
+#dlgEnd{width:min(560px,calc(100vw - 28px))}#dlgEnd::backdrop{backdrop-filter:blur(6px);background:rgba(10,11,14,.55)}
+.winner{text-align:center;padding:8px 0 14px}.winner .big{font-size:34px;font-weight:900}
+.winner.light .big{color:var(--lightC)}.winner.dark .big{color:#ff7a7e}
+#endList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#endList li{display:flex;align-items:center;gap:10px;background:#2f3136;border-radius:10px;padding:6px 10px}
+#endList li.win{box-shadow:inset 0 0 0 2px var(--gold)}
+#endList .ln{flex:1;font-weight:700}
+/* 夜晚 */
+#dlgNight{background:#1d2030;width:min(500px,calc(100vw - 28px))}
+.rolecard{display:flex;gap:14px;align-items:center;background:#2a2f45;border-radius:12px;padding:12px}
+.rolecard .rn{font-size:24px;font-weight:900}
+.notes{margin:12px 0 0;padding-left:20px;display:grid;gap:4px}
+/* 聊天：右下角的聊天方塊＋從右往左飄的彈幕 */
+#dlgChat{position:fixed;inset:auto 12px calc(var(--dockH,230px) + 10px) auto;margin:0;width:min(360px,calc(100vw - 24px));max-height:min(55vh,440px);padding:0;display:none;flex-direction:column;border:1px solid var(--line);z-index:60}
+#dlgChat[open]{display:flex}
+#dlgChat .chd{display:flex;align-items:center;gap:8px;padding:10px 8px 8px 16px;border-bottom:1px solid #44474e}
+#dlgChat .chd h2{margin:0;font-size:17px;flex:1}
+#chatList{list-style:none;margin:0;padding:10px 14px;overflow-y:auto;flex:1;min-height:110px;display:grid;gap:8px;align-content:start}
+#chatList li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+#chatList .lav{width:28px;height:28px;font-size:13px}
+#chatList b{font-size:13px;color:var(--mute)}
+#chatList p{margin:1px 0 0;overflow-wrap:anywhere;line-height:1.4}
+#chatList .empty{display:block;color:var(--mute);text-align:center;padding:18px 0}
+#chatForm{display:flex;gap:6px;padding:10px;border-top:1px solid #44474e}#chatForm input{flex:1}
+#chatOpts{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:0 14px 12px;cursor:pointer}
+#chatOpts input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--turn)}
+#danmaku{position:fixed;left:0;right:0;top:70px;height:44vh;pointer-events:none;z-index:70;overflow:hidden}
+#danmaku span{position:absolute;left:100%;white-space:nowrap;font-size:20px;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px rgba(0,0,0,.8)}
+#danmaku span i{font-style:normal;margin-right:6px}
+@media(max-width:600px){#danmaku{top:100px}#danmaku span{font-size:17px}#dlgChat{right:8px;width:calc(100vw - 16px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="netBar" hidden></div>
+
+<!-- 首頁 -->
+<section id="home">
+ <div class="corner l"><a class="ib tb" href="../" aria-label="回到遊戲庫" title="回到遊戲庫" style="border:0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg></a></div>
+ <div class="homebox">
+  <div class="brand">
+   <div class="hero" id="heroCards"></div>
+   <h1>月夜花園</h1>
+   <p>月光下，守花人想把花苞送進花壇、讓唯一的月花平安綻放；剪花人卻混在其中，等著剪下月花。</p>
+   <p class="mute" style="margin-top:6px">5–10 人・陣營推理・約 20–40 分鐘</p>
+  </div>
+  <div class="homeform">
+   <label for="myName">你的名字</label>
+   <input id="myName" maxlength="12" autocomplete="nickname" placeholder="輸入名字">
+   <button class="primary" id="btnInvited" hidden></button>
+   <button id="btnHost">建立房間</button>
+   <div class="joinrow"><input id="joinCode" maxlength="4" placeholder="房間代碼" aria-label="房間代碼" autocomplete="off"><button id="btnJoin">加入</button></div>
+   <div id="homeMsg" role="alert"></div>
+   <button id="btnRulesHome">玩法說明</button>
+  </div>
+ </div>
+ <div class="build"><span id="buildTag"></span><button class="ib" id="btnChanges" aria-label="更新紀錄" title="更新紀錄"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8.2M3.5 3.5v4.7h4.7M12 7.5V12l3 2"/></svg></button></div>
+</section>
+
+<!-- 等待室 -->
+<section id="lobby" hidden>
+ <div class="corner l"><button class="ib" id="btnLobbyLeave" aria-label="離開房間" title="離開房間"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/></svg></button></div>
+ <div class="corner r">
+  <button class="tb" id="btnLobbyRules"><span class="w">玩法說明</span></button>
+  <button class="tb chatBtn" aria-label="聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="w">聊天</span><b class="dot" hidden></b></button>
+  <button class="ib" id="btnLobbyConn" aria-label="連線資訊" title="連線資訊"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/></svg></button>
+ </div>
+ <div class="lobbybox">
+  <div class="share">
+   <button id="qrBox" aria-label="點一下複製邀請連結" title="點一下複製邀請連結"></button>
+   <div><div class="code"><span id="lobbyCode">····</span><button class="ib" id="btnCopyCode" aria-label="複製房間代碼" title="複製房間代碼"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg></button></div>
+   <div class="mute">掃描 QR 碼或輸入代碼加入・點 QR 碼複製連結</div></div>
+  </div>
+  <ul id="lobbySeats"></ul>
+  <button id="btnAddAI">加入電腦</button>
+  <button class="primary" id="btnStart">開始遊戲</button>
+  <div id="lobbyNote"></div>
+ </div>
+</section>
+
+<!-- 遊戲 -->
+<section id="game" hidden>
+ <header>
+  <div id="meBox"></div>
+  <div id="status"></div>
+  <div class="tbBtns">
+   <button class="tb" id="btnIntel" aria-label="我的身分與情報"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="w">身分</span></button>
+   <button class="tb" id="btnRules" aria-label="規則"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.01"/></svg><span class="w">規則</span></button>
+   <button class="tb chatBtn" aria-label="聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="w">聊天</span><b class="dot" hidden></b></button>
+   <button class="tb" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span class="w">設定</span></button>
+  </div>
+ </header>
+ <div id="board">
+  <div class="area sac"><h3><span>月光花壇</span><span class="mute">獻上的花苞</span></h3><div class="num" id="sacNum"></div><div class="icons" id="sacIcons"></div></div>
+  <div class="area safe" id="safeArea"><h3><span>月花台</span><span class="mute">月花平安綻放</span></h3><div class="num" id="safeNum"></div><div class="icons" id="safeIcons"></div></div>
+  <div class="area dead"><h3><span>枯萎堆</span><span class="mute">被剪下的花苞</span></h3><div class="num" id="deadNum"></div><div class="icons" id="deadIcons"></div></div>
+ </div>
+ <div id="roundTrack" aria-label="回合"></div>
+ <div id="skillBanner"></div>
+ <div id="revealBox"></div>
+ <div id="seats"></div>
+ <details id="logBox"><summary>遊戲紀錄</summary><ul id="log"></ul></details>
+ <div id="dock"><div id="dockIn">
+  <div id="prompt"></div>
+  <div class="dockrow"><div id="hand"></div><div id="actions"></div></div>
+  <div id="myInfo"></div>
+ </div></div>
+</section>
+
+<!-- 規則 -->
+<dialog id="dlgRules" aria-labelledby="rulesTitle">
+ <h2 id="rulesTitle">月夜花園 玩法說明</h2>
+ <dl>
+  <div><dt>兩個陣營</dt><dd><b style="color:var(--lightC)">守花陣營</b>：月花守護者、園丁長、園丁。<b style="color:#ff7a7e">剪花陣營</b>：雙剪、大剪、影剪。每個人只知道自己的身分。</dd></div>
+  <div><dt>手牌</dt><dd>每人 3 張：1 張<b>枯葉</b>、1 張<b>花苞</b>，再加上身分牌。月花守護者的身分牌是唯一的<b>月花</b>；園丁長和園丁的是<b>花苞</b>；剪花陣營的是<b>剪刀</b>。枯葉是沒有作用的墊檔牌，拿來混淆別人。</dd></div>
+  <div><dt>技能</dt><dd>每人還有 1 枚蓋著的技能（1–12 號），只有自己看得到。拿到起始權的那一回合會翻開，而且一定要執行。</dd></div>
+  <div><dt>夜晚</dt><dd>月花守護者、園丁長、雙剪、大剪會「睜眼」，看到彼此是誰，但不知道對方的身分。接著雙剪把枯葉換成一把剪刀，所以雙剪有兩把剪刀。影剪什麼都看不到。</dd></div>
+  <div><dt>每回合（最多 8 回合）</dt><dd>① 起始權玩家翻開技能並執行。② 從他開始順時針，每人決定要不要把 1 張手牌面朝下打出（可以不出）。③ 所有打出的牌洗混後公開：枯葉移除；<b>沒有剪刀</b>時，花苞進月光花壇、月花進月花台；<b>有剪刀</b>時，花苞進枯萎堆，若月花也在裡面，剪花陣營立刻獲勝。④ 起始權玩家把起始權交給一位還沒用過技能的人。</dd></div>
+  <div><dt>勝利條件</dt><dd><b style="color:var(--lightC)">守花陣營</b>：月光花壇的花苞達到門檻，而且月花已經在月花台上。<b style="color:#ff7a7e">剪花陣營</b>：剪下月花，或枯萎堆的花苞達到門檻。8 回合結束時，只要還有守花陣營的人手上留著月花或花苞，剪花陣營獲勝；否則守花陣營獲勝。</dd></div>
+  <div><dt>人數配置</dt><dd><table><tr><th>人數</th><th>守花</th><th>剪花</th><th>花壇門檻</th><th>枯萎門檻</th></tr>
+   <tr><td>5</td><td>3</td><td>2</td><td>3</td><td>2</td></tr><tr><td>6</td><td>4</td><td>2</td><td>4</td><td>3</td></tr><tr><td>7</td><td>4</td><td>3</td><td>4</td><td>3</td></tr>
+   <tr><td>8</td><td>5</td><td>3</td><td>5</td><td>4</td></tr><tr><td>9</td><td>6</td><td>3</td><td>6</td><td>5</td></tr><tr><td>10</td><td>6</td><td>4</td><td>6</td><td>5</td></tr></table>
+   <span class="mute">守花：1 位月花守護者、1 位園丁長，其餘是園丁。剪花 2 人：雙剪＋影剪；3 人再加大剪；4 人再多一位影剪。</span></dd></div>
+  <div><dt>技能一覽</dt><dd id="skillList"></dd></div>
+ </dl>
+ <div class="row"><button class="primary" data-close>關閉</button></div>
+</dialog>
+
+<!-- 設定：2.5 秒後自動關閉 -->
+<dialog id="dlgSet" style="position:fixed">
+ <h2>設定</h2>
+ <div class="opts">
+  <button id="btnConn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/></svg>連線資訊</button>
+  <button id="btnSound" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLbl">提示音效：開</span></button>
+  <button id="btnEndGame"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/></svg>結束遊戲，回到房間</button>
+  <button class="danger" id="btnLeave"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/></svg>離開房間</button>
+ </div>
+ <div class="row"><span class="mute" style="margin-right:auto;align-self:center;font-size:13px" id="setBuild"></span><button class="primary" data-close>關閉</button></div>
+</dialog>
+
+<dialog id="dlgConn"><h2>連線資訊</h2><div id="connBody"></div><div class="row"><button class="primary" data-close>關閉</button></div></dialog>
+<dialog id="dlgAsk"><h2 id="askTitle"></h2><p id="askText"></p><div class="row"><button class="primary" id="askNo"></button><button class="danger" id="askYes"></button></div></dialog>
+<dialog id="dlgChanges"><h2>更新紀錄</h2><ol class="timeline" id="changeList"></ol><div class="row"><button class="primary" data-close>關閉</button></div></dialog>
+<dialog id="dlgNight" aria-labelledby="nightTitle"><h2 id="nightTitle">夜晚降臨</h2><div id="nightBody"></div><div class="row"><button class="primary" id="btnReady">我看好了</button></div></dialog>
+<dialog id="dlgEnd" aria-labelledby="endTitle"><div class="winner" id="endWinner"></div><ul id="endList"></ul><div class="row"><button id="btnEndLeave">離開房間</button><button class="primary" id="btnAgain">再玩一局</button></div></dialog>
+
+<dialog id="dlgChat" aria-labelledby="chatTitle">
+ <div class="chd"><h2 id="chatTitle">聊天</h2><button type="button" class="ib" id="btnCloseChat" aria-label="關閉聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <ul id="chatList" aria-live="polite"></ul>
+ <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="60" placeholder="說點什麼…" aria-label="聊天訊息" enterkeyhint="send"><button type="submit" class="primary">送出</button></form>
+ <label id="chatOpts"><input type="checkbox" id="chatDanmaku"> 顯示彈幕（訊息從右邊飄到左邊）</label>
+</dialog>
+<div id="danmaku" aria-hidden="true"></div>
+
+<script src="../tripo/vendor/peerjs.min.js"></script>
+<script type="module">
+import qrcode from '../tripo/vendor/qrcode.js';
+
+const BUILD = '2026.12.24-a';
+const CHANGELOG = [
+  ['2026-12-24', '月夜花園上線：5–10 人線上陣營推理，內建聊天和彈幕'],
+];
+const TEST = new URLSearchParams(location.search).has('fast');
+const AI_MS = TEST ? 40 : 1100, REVEAL_MS = TEST ? 150 : 4200, AWAY_MS = TEST ? 500 : 15000;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick1 = a => a[Math.floor(Math.random() * a.length)];
+const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
+const COLORS = ['#5865f2', '#3ba55d', '#eb459e', '#faa61a', '#ed4245', '#1abc9c', '#9b59b6', '#e67e22', '#3498db', '#7f8c8d'];
+const colorOf = s => COLORS[[...String(s)].reduce((a, c) => a + c.codePointAt(0), 0) % COLORS.length];
+const firstChar = s => [...String(s || '?')][0];
+const store = {
+  get(k) { try { return localStorage.getItem('garden-' + k) ?? ''; } catch { return ''; } },
+  set(k, v) { try { localStorage.setItem('garden-' + k, v); } catch {} },
+};
+// 每個分頁一把自己的鑰匙：重新整理還是同一個人，同一台電腦開兩個分頁就是兩個人
+let myKey = ''; try { myKey = sessionStorage.getItem('garden-key') || ''; } catch {}
+if (!myKey) { myKey = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); try { sessionStorage.setItem('garden-key', myKey); } catch {} }
+
+// ====== 規則資料 ======
+const ROLE = {
+  guard: { name: '月花守護者', team: 'light', card: 'flower', desc: '你手上有唯一的月花。要找機會讓它在沒有剪刀的回合打出，平安進入月花台。夜晚你會睜眼。' },
+  head: { name: '園丁長', team: 'light', card: 'bud', desc: '你帶領園丁把花苞送進月光花壇。夜晚你會睜眼，但睜眼的人裡也有剪花人。' },
+  gardener: { name: '園丁', team: 'light', card: 'bud', desc: '把花苞送進月光花壇，小心別跟剪刀同一回合出。' },
+  twin: { name: '雙剪', team: 'dark', card: 'blade', desc: '夜晚你會睜眼，並把枯葉換成第二把剪刀。剪下月花，或剪下夠多的花苞。' },
+  big: { name: '大剪', team: 'dark', card: 'blade', desc: '夜晚你會睜眼。剪下月花，或剪下夠多的花苞。' },
+  shadow: { name: '影剪', team: 'dark', card: 'blade', desc: '你夜晚看不到任何人，要從大家的行動猜出誰拿著月花。' },
+};
+const TEAM = { light: '守花陣營', dark: '剪花陣營' };
+const CARD = { flower: '月花', bud: '花苞', blade: '剪刀', leaf: '枯葉' };
+const SETUP = { 5: [3, 2], 6: [4, 2], 7: [4, 3], 8: [5, 3], 9: [6, 3], 10: [6, 4] };
+const DARK = { 2: ['twin', 'shadow'], 3: ['twin', 'big', 'shadow'], 4: ['twin', 'big', 'shadow', 'shadow'] };
+const EYES = ['guard', 'head', 'twin', 'big'];
+const SKILL = {
+  1: '指定一位玩家，他這回合一定要出牌',
+  2: '這回合出的牌不洗混，直接照座位公開',
+  3: '右手邊的玩家（上一位）這回合隨機出一張牌',
+  4: '左手邊的玩家（下一位）這回合隨機出一張牌',
+  5: '指定兩位玩家綁在一起：要嘛都出牌，要嘛都不出',
+  6: '這回合你最後一個決定要不要出牌',
+  7: '指定一位玩家，他多拿一張枯葉',
+  8: '你左右兩邊的玩家，手上有牌就一定要出',
+  9: '影剪立刻知道誰是月花守護者和園丁長',
+  10: '大家出完牌後，你可以讓一位出過牌的人換一張出',
+  11: '偷看一位玩家的一張手牌（隨機）',
+  12: '指定一位玩家，他這回合一定要出牌',
+};
+const PICKS = { 1: 1, 12: 1, 5: 2, 7: 1, 11: 1 }; // 要先選人的技能
+const MIN = 5, MAX = 10, ROUNDS = 8;
+
+// ====== 圖示 ======
+const ICON = {
+  flower: '<svg viewBox="0 0 32 32" width="30" height="30"><g fill="#f4d35e">' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="16" cy="8" rx="5" ry="7" transform="rotate(${a} 16 16)"/>`).join('') + '</g><circle cx="16" cy="16" r="4.5" fill="#fff8dc"/></svg>',
+  bud: '<svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 30V18" stroke="#5aa05a" stroke-width="2.5"/><path d="M16 4c6 5 7 12 0 16-7-4-6-11 0-16z" fill="#e8619a"/><path d="M16 22c-3-3-7-2-8 0 3 2 6 2 8 0z" fill="#5aa05a"/></svg>',
+  blade: '<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#b3262b" stroke-width="2.6" stroke-linecap="round"><circle cx="9" cy="24" r="4"/><circle cx="23" cy="24" r="4"/><path d="M11.5 21 24 4M20.5 21 8 4"/></svg>',
+  leaf: '<svg viewBox="0 0 32 32" width="30" height="30"><path d="M6 26C6 12 14 5 27 5c0 13-7 21-21 21z" fill="#a08a63"/><path d="M6 26 20 12" stroke="#6e5d3e" stroke-width="2"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M16 3a9 9 0 1 0 5 14A7 7 0 0 1 16 3z" fill="#f4e7b0"/></svg>',
+  bot: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f2c94c" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+};
+const cardHTML = (k, cls = '') => `<span class="card ${k} ${cls}">${ICON[k]}<span>${CARD[k]}</span></span>`;
+const avatar = (name, pid, ai) => ai ? `<span class="lav ai">${ICON.bot}</span>` : `<span class="lav" style="background:${colorOf(pid || name)}">${esc(firstChar(name))}</span>`;
+
+// ====== 房主這邊的整局狀態（只有房主的瀏覽器有完整資料）======
+let G = null;
+const P = s => G.players[s];
+const nextOf = s => (s + 1) % G.players.length; // 左手邊＝順時針下一位
+const prevOf = s => (s + G.players.length - 1) % G.players.length; // 右手邊＝上一位
+const teamOf = p => ROLE[p.role]?.team;
+let cid = 0;
+const mk = k => ({ id: ++cid, k });
+function log(text, imp = false) { G.logN = (G.logN || 0) + 1; G.log.push({ t: text, imp }); if (G.log.length > 300) G.log.shift(); }
+const note = (s, text) => P(s).notes.push(text);
+
+function newLobby(code) {
+  G = { phase: 'lobby', code, players: [{ key: myKey, pid: rid(), name: myName(), ai: false, online: true }], log: [] };
+}
+const rid = () => Math.random().toString(36).slice(2, 8);
+
+function startGame() {
+  const ps = G.players.filter(p => p.ai || p.online);
+  if (ps.length < MIN || ps.length > MAX) return;
+  const n = ps.length, [L, D] = SETUP[n];
+  const roles = shuffle(['guard', 'head', ...Array(L - 2).fill('gardener'), ...DARK[D]]);
+  const tokens = shuffle(Array.from({ length: 12 }, (_, i) => i + 1));
+  const seats = shuffle(ps.slice());
+  cid = 0;
+  G = {
+    phase: 'night', code: G.code, n, L, D, sacTh: L, killTh: L - 1, round: 0, sac: 0, dead: 0, safe: false,
+    players: seats.map((p, i) => ({ key: p.key, pid: p.pid, name: p.name, ai: p.ai, online: p.online, role: roles[i], hand: [mk('leaf'), mk('bud'), mk(ROLE[roles[i]].card)], token: tokens[i], used: false, notes: [] })),
+    starter: Math.floor(Math.random() * n), ready: {}, log: [], reveal: null, winner: null, why: '',
+  };
+  // 夜晚：睜眼的人互相看到彼此，但不知道身分；雙剪把枯葉換成剪刀
+  const eyes = G.players.map((p, i) => EYES.includes(p.role) ? i : -1).filter(i => i >= 0);
+  for (const s of eyes) note(s, `夜晚睜眼的人：${eyes.filter(x => x !== s).map(x => P(x).name).join('、')}（裡面有守花人也有剪花人）`);
+  G.players.forEach((p, i) => {
+    if (p.role === 'twin') { const j = p.hand.findIndex(c => c.k === 'leaf'); p.hand[j] = mk('blade'); note(i, '你把枯葉換成了第二把剪刀'); }
+    if (p.role === 'shadow') note(i, '夜晚你什麼都沒看到');
+    if (p.role === 'gardener') note(i, '夜晚你閉著眼睛，不知道誰睜了眼');
+    note(i, `你的技能是 ${p.token} 號：${SKILL[p.token]}`);
+  });
+  log(`抽籤決定座位：${G.players.map(p => p.name).join(' → ')}`);
+  log(`${n} 人局：守花 ${L} 人、剪花 ${D} 人。月光花壇要 ${G.sacTh} 朵花苞，枯萎堆 ${G.killTh} 朵剪花陣營就獲勝`);
+  log('夜晚降臨，睜眼的人互相確認…', true);
+  wake();
+}
+
+// 回合開始：起始權玩家翻開技能
+function startRound() {
+  G.round++;
+  Object.assign(G, { phase: 'skill', played: {}, decided: {}, must: {}, randomPlay: {}, bind: null, noShuffle: false, last: false, swapLater: false, swapTarget: null, skill: null, turn: null, order: [], ti: 0 });
+  const s = G.starter, p = P(s);
+  log(`── 第 ${G.round} 回合，起始權在 ${p.name} ──`);
+  if (p.used) { log(`${p.name} 的技能已經用過，這回合沒有技能`); return beginPlay(); }
+  p.used = true;
+  G.skill = { n: p.token, by: s, targets: [] };
+  log(`${p.name} 翻開技能 ${p.token} 號：${SKILL[p.token]}`, true);
+  const need = PICKS[p.token];
+  if (need) {
+    if (skillChoices(s).length < need) { log('沒有可以選的玩家，技能沒有效果'); return beginPlay(); }
+    return wake(); // 等起始權玩家選人
+  }
+  applySkill([]);
+}
+function skillChoices(s) {
+  const n = G.skill.n, all = G.players.map((_, i) => i);
+  if (n === 5) return all.filter(i => P(i).hand.length);
+  if (n === 7) return all.filter(i => i !== s);
+  return all.filter(i => i !== s && P(i).hand.length);
+}
+function applySkill(t) {
+  const s = G.starter, n = G.skill.n, name = i => P(i).name;
+  G.skill.targets = t;
+  switch (n) {
+    case 1: case 12: G.must[t[0]] = true; log(`${name(t[0])} 這回合一定要出牌`, true); break;
+    case 2: G.noShuffle = true; break;
+    case 3: G.randomPlay[prevOf(s)] = true; log(`${name(prevOf(s))} 這回合會隨機出一張牌`); break;
+    case 4: G.randomPlay[nextOf(s)] = true; log(`${name(nextOf(s))} 這回合會隨機出一張牌`); break;
+    case 5: G.bind = t.slice(0, 2); log(`${name(t[0])} 和 ${name(t[1])} 綁在一起：一起出或一起不出`, true); break;
+    case 6: G.last = true; break;
+    case 7: P(t[0]).hand.push(mk('leaf')); note(t[0], `第 ${G.round} 回合：${name(s)} 讓你多拿了一張枯葉`); log(`${name(t[0])} 多拿了一張枯葉`, true); break;
+    case 8: G.must[prevOf(s)] = G.must[nextOf(s)] = true; log(`${name(prevOf(s))} 和 ${name(nextOf(s))} 有牌就一定要出`); break;
+    case 9: {
+      const g = G.players.findIndex(p => p.role === 'guard'), h = G.players.findIndex(p => p.role === 'head');
+      G.players.forEach((p, i) => { if (p.role === 'shadow') note(i, `第 ${G.round} 回合：技能 9 讓你知道了——月花守護者是 ${name(g)}，園丁長是 ${name(h)}`); });
+      log('影剪們得知了月花守護者和園丁長是誰', true); break;
+    }
+    case 10: G.swapLater = true; break;
+    case 11: {
+      const c = pick1(P(t[0]).hand);
+      note(s, `第 ${G.round} 回合：你偷看到 ${name(t[0])} 有一張「${CARD[c.k]}」`);
+      note(t[0], `第 ${G.round} 回合：${name(s)} 偷看了你的一張牌`);
+      log(`${name(s)} 偷看了 ${name(t[0])} 的一張手牌`, true); break;
+    }
+  }
+  beginPlay();
+}
+function beginPlay() {
+  const s = G.starter, n = G.players.length;
+  G.order = Array.from({ length: n }, (_, k) => (s + k) % n);
+  if (G.last) G.order.push(G.order.shift()); // 技能 6：起始權玩家最後決定
+  G.phase = 'play'; G.ti = 0;
+  stepPlay();
+}
+// 綁定的兩人：先決定的人決定，後面的人跟著
+function forced(s) {
+  if (!G.bind || !G.bind.includes(s)) return null;
+  const o = G.bind[0] === s ? G.bind[1] : G.bind[0];
+  return o in G.decided ? (G.decided[o] ? 'play' : 'pass') : null;
+}
+const mustPlay = s => !!G.must[s] || forced(s) === 'play';
+function stepPlay() {
+  while (G.ti < G.order.length) {
+    const s = G.order[G.ti], p = P(s);
+    if (!p.hand.length) { G.decided[s] = false; G.ti++; continue; }
+    if (G.randomPlay[s]) {
+      const c = p.hand.splice(Math.floor(Math.random() * p.hand.length), 1)[0];
+      G.played[s] = c; G.decided[s] = true; G.ti++;
+      note(s, `第 ${G.round} 回合：你被迫隨機打出了「${CARD[c.k]}」`);
+      log(`${p.name} 被迫隨機出了一張牌`); continue;
+    }
+    if (forced(s) === 'pass') { G.decided[s] = false; G.ti++; log(`${p.name} 被綁定，跟著不出`); continue; }
+    G.turn = s; return wake();
+  }
+  G.turn = null;
+  if (G.swapLater && swapChoices().length) { G.phase = 'swapPick'; return wake(); }
+  reveal();
+}
+const swapChoices = () => Object.keys(G.played).map(Number).filter(i => i !== G.starter && P(i).hand.length);
+
+function reveal() {
+  let list = G.order.filter(s => G.played[s]).map(s => ({ s, k: G.played[s].k }));
+  if (!G.noShuffle) list = shuffle(list).map(x => ({ k: x.k }));
+  const blade = list.some(x => x.k === 'blade'), buds = list.filter(x => x.k === 'bud').length, flower = list.some(x => x.k === 'flower');
+  let text;
+  if (!list.length) text = '這回合沒有人出牌';
+  else if (blade) {
+    G.dead += buds;
+    text = flower ? `出現剪刀！月花被剪下了${buds ? `，${buds} 朵花苞也進了枯萎堆` : ''}` : `出現剪刀！${buds ? `${buds} 朵花苞被剪下，進了枯萎堆` : '沒有花苞被剪到'}`;
+    if (flower) { G.winner = 'dark'; G.why = '月花和剪刀同一回合出現，月花被剪下了'; }
+  } else {
+    G.sac += buds;
+    text = `沒有剪刀。${buds ? `${buds} 朵花苞獻進月光花壇` : '沒有花苞'}${flower ? '，月花平安進了月花台！' : ''}`;
+    if (flower) G.safe = true;
+  }
+  G.reveal = { round: G.round, cards: list, blade, text, open: G.noShuffle };
+  log(`第 ${G.round} 回合公開 ${list.length} 張：${text}`, true);
+  if (!G.winner && G.dead >= G.killTh) { G.winner = 'dark'; G.why = `枯萎堆的花苞達到 ${G.killTh} 朵`; }
+  if (!G.winner && G.safe && G.sac >= G.sacTh) { G.winner = 'light'; G.why = `月花平安綻放，月光花壇也有 ${G.sac} 朵花苞`; }
+  G.phase = 'reveal'; G.turn = null;
+  wake();
+}
+function afterReveal() {
+  if (G.winner) return finish();
+  if (G.round >= ROUNDS || G.players.every(p => !p.hand.length)) {
+    const left = G.players.some(p => teamOf(p) === 'light' && p.hand.some(c => c.k === 'flower' || c.k === 'bud'));
+    G.winner = left ? 'dark' : 'light';
+    G.why = left ? `${G.round >= ROUNDS ? '8 回合結束' : '大家的牌都出完了'}，守花陣營手上還留著花` : '遊戲結束時，守花陣營手上的花都送出去了';
+    return finish();
+  }
+  G.phase = 'pass';
+  if (passChoices().length === 1) return doPass(passChoices()[0]);
+  wake();
+}
+function passChoices() {
+  const others = G.players.map((_, i) => i).filter(i => i !== G.starter);
+  const fresh = others.filter(i => !P(i).used);
+  return fresh.length ? fresh : others;
+}
+function doPass(to) {
+  log(`${P(G.starter).name} 把起始權交給 ${P(to).name}`);
+  G.starter = to;
+  startRound();
+}
+function finish() {
+  G.phase = 'over'; G.turn = null;
+  log(`${TEAM[G.winner]}獲勝！${G.why}`, true);
+  wake();
+}
+
+// 誰該做決定
+function actor() {
+  if (!G) return null;
+  if (G.phase === 'skill' || G.phase === 'swapPick' || G.phase === 'pass') return G.starter;
+  if (G.phase === 'play') return G.turn;
+  if (G.phase === 'swap') return G.swapTarget;
+  return null;
+}
+// 所有動作都從這裡進來（房主自己、加入的人、電腦都一樣）
+function doAct(s, a) {
+  if (!G || !a || typeof a !== 'object') return;
+  const p = P(s); if (!p) return;
+  if (a.t === 'ready' && G.phase === 'night') { G.ready[s] = true; return checkNight(); }
+  if (actor() !== s) return;
+  switch (G.phase) {
+    case 'skill': {
+      const need = PICKS[G.skill.n], ok = skillChoices(s), t = Array.isArray(a.targets) ? [...new Set(a.targets.map(Number))] : [];
+      if (a.t !== 'skill' || t.length !== need || !t.every(x => ok.includes(x))) return;
+      return applySkill(t);
+    }
+    case 'play': {
+      if (a.t !== 'play') return;
+      if (a.id == null) {
+        if (mustPlay(s)) return;
+        G.decided[s] = false; log(`${p.name} 不出`);
+      } else {
+        const j = p.hand.findIndex(c => c.id === a.id); if (j < 0) return;
+        G.played[s] = p.hand.splice(j, 1)[0]; G.decided[s] = true; log(`${p.name} 出了一張牌`);
+      }
+      G.ti++; return stepPlay();
+    }
+    case 'swapPick': {
+      if (a.t !== 'swapPick') return;
+      if (a.seat == null) { log(`${p.name} 沒有讓任何人換牌`); return reveal(); }
+      if (!swapChoices().includes(+a.seat)) return;
+      G.swapTarget = +a.seat; G.phase = 'swap'; log(`${p.name} 要 ${P(+a.seat).name} 換一張出牌`, true); return wake();
+    }
+    case 'swap': {
+      const j = p.hand.findIndex(c => c.id === a.id); if (a.t !== 'swap' || j < 0) return;
+      const old = G.played[s]; G.played[s] = p.hand[j]; p.hand[j] = old;
+      log(`${p.name} 換了一張出牌`); return reveal();
+    }
+    case 'pass': {
+      if (a.t !== 'pass' || !passChoices().includes(+a.seat)) return;
+      return doPass(+a.seat);
+    }
+  }
+}
+function checkNight() {
+  if (G.phase !== 'night') return;
+  if (G.players.every((p, i) => p.ai || !p.online || G.ready[i])) { log('天亮了，遊戲開始', true); return startRound(); }
+  wake();
+}
+
+// ====== 電腦玩家 ======
+function botAct(s) {
+  if (!G) return;
+  const p = P(s), ph = G.phase;
+  if (ph === 'skill') return doAct(s, { t: 'skill', targets: shuffle(skillChoices(s)).slice(0, PICKS[G.skill.n]) });
+  if (ph === 'swapPick') return doAct(s, { t: 'swapPick', seat: Math.random() < .4 ? pick1(swapChoices()) : null });
+  if (ph === 'swap') return doAct(s, { t: 'swap', id: pick1(p.hand).id });
+  if (ph === 'pass') return doAct(s, { t: 'pass', seat: pick1(passChoices()) });
+  if (ph !== 'play') return;
+  const has = k => p.hand.find(c => c.k === k), before = Object.values(G.decided).filter(Boolean).length;
+  const lastRound = G.round >= ROUNDS, late = G.round >= ROUNDS - 1;
+  let c = null;
+  if (teamOf(p) === 'dark') {
+    if (has('blade') && Math.random() < (before >= 2 ? .65 : before ? .4 : .15)) c = has('blade');
+    else if (has('leaf') && Math.random() < .3) c = has('leaf');
+  } else {
+    if (has('flower') && (lastRound || ((G.sac >= G.sacTh - 1 || late) && Math.random() < .6))) c = has('flower');
+    else if (has('bud') && (lastRound || Math.random() < (late ? .8 : before ? .2 : .35))) c = has('bud');
+    else if (has('leaf') && Math.random() < .25) c = has('leaf');
+  }
+  if (!c && mustPlay(s)) c = has('leaf') || has('bud') || pick1(p.hand);
+  doAct(s, { t: 'play', id: c ? c.id : null });
+}
+let aiTimer = 0;
+function schedule() {
+  clearTimeout(aiTimer);
+  if (!G || G.phase === 'lobby' || G.phase === 'over') return;
+  if (G.phase === 'reveal') { aiTimer = setTimeout(afterReveal, REVEAL_MS); return; }
+  if (G.phase === 'night') { aiTimer = setTimeout(() => { G.players.forEach((_, i) => G.ready[i] = true); checkNight(); }, TEST ? 300 : 90000); return; }
+  const s = actor(); if (s == null) return;
+  const p = P(s);
+  if (p.ai) aiTimer = setTimeout(() => actor() === s && botAct(s), AI_MS);
+  else if (!p.online) aiTimer = setTimeout(() => { if (actor() === s && !P(s).online) { log(`${p.name} 不在線上，先由電腦代為決定`); botAct(s); } }, AWAY_MS);
+}
+
+// ====== 每個人看到的畫面資料（藏住別人的身分和手牌）======
+function viewFor(s) {
+  const base = { phase: G.phase, code: G.code, you: s, host: 0 };
+  if (G.phase === 'lobby') return { ...base, players: G.players.map(p => ({ name: p.name, pid: p.pid, ai: p.ai, online: p.online })) };
+  const over = G.phase === 'over', me = P(s);
+  const playing = ['play', 'swapPick', 'swap'].includes(G.phase);
+  const v = {
+    ...base, round: G.round, n: G.n, L: G.L, D: G.D, sacTh: G.sacTh, killTh: G.killTh, sac: G.sac, dead: G.dead, safe: G.safe,
+    starter: G.starter, turn: G.turn, actor: actor(), skill: G.skill, bind: G.bind, must: G.must ? Object.keys(G.must).map(Number) : [],
+    noShuffle: !!G.noShuffle, last: !!G.last, reveal: G.reveal, winner: G.winner, why: G.why, swapTarget: G.swapTarget ?? null,
+    log: G.log.slice(-120), logN: G.logN || 0,
+    players: G.players.map((p, i) => ({
+      name: p.name, pid: p.pid, ai: p.ai, online: p.online, hand: p.hand.length, used: p.used, token: p.used || over ? p.token : null,
+      status: playing ? (i in (G.decided || {}) ? (G.decided[i] ? 'played' : 'passed') : (G.turn === i ? 'thinking' : 'waiting')) : null,
+      role: over ? p.role : null, ready: !!G.ready[i],
+    })),
+    me: { role: me.role, hand: me.hand, token: me.token, used: me.used, notes: me.notes, played: G.played?.[s] || null, ready: !!G.ready[s] },
+  };
+  if (actor() === s) {
+    if (G.phase === 'skill') v.wait = { t: 'skill', need: PICKS[G.skill.n], choices: skillChoices(s) };
+    if (G.phase === 'play') v.wait = { t: 'play', must: mustPlay(s), why: G.must[s] ? 'must' : forced(s) === 'play' ? 'bind' : '' };
+    if (G.phase === 'swapPick') v.wait = { t: 'swapPick', choices: swapChoices() };
+    if (G.phase === 'swap') v.wait = { t: 'swap', played: G.played[s] };
+    if (G.phase === 'pass') v.wait = { t: 'pass', choices: passChoices() };
+  }
+  return v;
+}
+
+// 房主每次狀態改變：存檔、送畫面給每個人、安排電腦
+function wake() {
+  if (net.role !== 'host') return;
+  saveHost();
+  schedule();
+  queueBroadcast();
+}
+let bcQ = false;
+function queueBroadcast() {
+  if (bcQ) return; bcQ = true;
+  queueMicrotask(() => {
+    bcQ = false;
+    for (const [pid, c] of net.conns) {
+      const s = G.players.findIndex(p => p.pid === pid);
+      if (s >= 0 && c.open) try { c.send({ type: 'view', v: viewFor(s) }); } catch {}
+    }
+    show(viewFor(G.players.findIndex(p => p.key === myKey)));
+  });
+}
+function saveHost() { try { localStorage.setItem('garden-host', JSON.stringify({ code: net.code, key: myKey, G, cid, chat: chat.list, at: Date.now() })); } catch {} }
+
+// ====== 聯機（PeerJS，房主的瀏覽器當裁判）======
+const PREFIX = 'fkly-garden-';
+const PEER_ERR = {
+  'peer-unavailable': '找不到這個房間，檢查代碼是否正確，或房主是不是還開著網頁',
+  'network': '連不上配對伺服器，檢查網路後再試一次',
+  'server-error': '配對伺服器暫時有問題，等一下再試',
+  'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
+};
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+let net = { role: null };
+let V = null; // 自己目前看到的畫面資料
+function netReset() {
+  try { net.peer?.destroy(); } catch {}
+  clearTimeout(aiTimer); clearTimeout(net.retry);
+  net = { role: null }; V = null; G = null;
+  chatReset();
+  netBar('');
+}
+function netBar(t) { $('#netBar').textContent = t; $('#netBar').hidden = !t; }
+const inviteLink = () => location.origin + location.pathname + '#' + net.code;
+
+function hostRoom(saved) {
+  netReset(); saveName();
+  net = { role: 'host', conns: new Map(), code: saved?.code || newCode() };
+  if (saved) { G = saved.G; cid = saved.cid || 0; G.players.forEach(p => { if (!p.ai && p.key !== myKey) p.online = false; }); (saved.chat || []).forEach(m => chatAdd(m, false)); }
+  else newLobby(net.code);
+  history.replaceState(null, '', '#' + net.code);
+  let tries = 0;
+  const open = () => {
+    const peer = new Peer(PREFIX + net.code); net.peer = peer;
+    peer.on('open', () => { netBar(''); wake(); });
+    peer.on('connection', conn => {
+      conn.on('data', d => hostData(conn, d));
+      conn.on('close', () => hostDrop(conn));
+      conn.on('error', () => hostDrop(conn));
+    });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') {
+        try { peer.destroy(); } catch {}
+        if (!saved && tries < 5) { net.code = newCode(); G.code = net.code; history.replaceState(null, '', '#' + net.code); tries++; return open(); }
+        if (saved && tries++ < 30) { netBar('正在重新開啟房間…'); net.retry = setTimeout(open, 3000); return; }
+      }
+      if (e.type === 'peer-unavailable') return;
+      toast(PEER_ERR[e.type] || '連線出了問題：' + e.type);
+    });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+  };
+  open();
+  wake();
+}
+function hostData(conn, d) {
+  if (!d || typeof d !== 'object' || net.role !== 'host') return;
+  if (d.type === 'hello') {
+    const key = String(d.key || '').slice(0, 64), name = cleanName(d.name) || '玩家';
+    if (key.length < 8) return;
+    let p = G.players.find(x => x.key === key);
+    if (!p && G.phase === 'lobby') {
+      if (G.players.length >= MAX) {
+        const bot = G.players.findLastIndex(x => x.ai);
+        const away = bot >= 0 ? bot : G.players.findIndex(x => !x.online && x.key !== myKey);
+        if (away < 0) { conn.send({ type: 'reject', why: `房間已滿（最多 ${MAX} 人）` }); setTimeout(() => conn.close(), 300); return; }
+        G.players.splice(away, 1);
+      }
+      p = { key, pid: rid(), name, ai: false, online: true };
+      G.players.push(p);
+    } else if (!p) {
+      // 遊戲中：同名而且離線的人可以回來接手
+      p = G.players.find(x => !x.ai && !x.online && x.name === name);
+      if (!p) { conn.send({ type: 'reject', why: '遊戲已經開始了' }); setTimeout(() => conn.close(), 300); return; }
+      p.key = key;
+    }
+    if (G.phase === 'lobby') p.name = name;
+    const old = net.conns.get(p.pid); if (old && old !== conn) try { old.close(); } catch {}
+    p.online = true; conn.pid = p.pid; net.conns.set(p.pid, conn);
+    if (G.phase !== 'lobby') log(`${p.name} 連線了`);
+    conn.send({ type: 'chatlog', list: chat.list });
+    if (G.phase === 'night') checkNight(); else wake();
+    return;
+  }
+  const s = G.players.findIndex(x => x.pid === conn.pid && net.conns.get(x.pid) === conn);
+  if (s < 0) return;
+  if (d.type === 'act') return doAct(s, d.a);
+  if (d.type === 'chat') {
+    const now = Date.now(); if (now - (conn.chatAt || 0) < 600) return; conn.chatAt = now;
+    return hostChat(s, d.text);
+  }
+  if (d.type === 'rename' && G.phase === 'lobby') { P(s).name = cleanName(d.name) || P(s).name; wake(); }
+}
+function hostDrop(conn) {
+  if (net.role !== 'host' || !conn.pid || net.conns.get(conn.pid) !== conn) return;
+  net.conns.delete(conn.pid);
+  const i = G.players.findIndex(p => p.pid === conn.pid); if (i < 0) return;
+  if (G.phase === 'lobby') G.players.splice(i, 1);
+  else { P(i).online = false; log(`${P(i).name} 斷線了（用同一個名字重新加入可以接手）`); if (G.phase === 'night') return checkNight(); }
+  wake();
+}
+
+function joinRoom(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^[A-Z0-9]{4}$/.test(code)) { homeMsg('房間代碼是 4 個英文字母或數字'); $('#joinCode').focus(); return; }
+  netReset(); saveName();
+  net = { role: 'client', code, joined: false };
+  history.replaceState(null, '', '#' + code);
+  homeMsg('連線中…', false);
+  const peer = new Peer(); net.peer = peer;
+  const timer = setTimeout(() => { if (!net.joined && net.role === 'client') { homeMsg('連不上房間，確認房主還開著網頁，再試一次'); netReset(); } }, 15000);
+  peer.on('error', e => {
+    if (net.role !== 'client') return;
+    if (!net.joined) { clearTimeout(timer); homeMsg(PEER_ERR[e.type] || '連線出了問題：' + e.type); netReset(); }
+    else if (e.type === 'peer-unavailable') { net.retry = setTimeout(connect, 3000); }
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+  const connect = () => {
+    if (net.role !== 'client' || net.peer !== peer) return;
+    if (peer.disconnected) try { peer.reconnect(); } catch {}
+    const conn = peer.connect(PREFIX + code, { reliable: true }); net.host = conn;
+    conn.on('open', () => { clearTimeout(timer); conn.send({ type: 'hello', key: myKey, name: myName() }); });
+    conn.on('data', clientData);
+    conn.on('close', () => {
+      if (net.role !== 'client' || net.host !== conn) return;
+      netBar('跟房主的連線中斷了，正在重新連線…');
+      clearTimeout(net.retry); net.retry = setTimeout(connect, 2500);
+    });
+  };
+  peer.on('open', connect);
+}
+function clientData(d) {
+  if (!d || typeof d !== 'object' || net.role !== 'client') return;
+  if (d.type === 'reject') { const why = String(d.why || '無法加入').slice(0, 40); netReset(); history.replaceState(null, '', location.pathname + location.search); showScreen('home'); homeMsg(why); return; }
+  if (d.type === 'view' && d.v) { net.joined = true; netBar(''); homeMsg('', false); show(d.v); return; }
+  if (d.type === 'chat') return chatAdd(d.m);
+  if (d.type === 'chatlog' && Array.isArray(d.list)) { chat.list = []; d.list.slice(-100).forEach(m => chatAdd(m, false)); chat.unread = 0; renderChat(); }
+}
+function send(a) {
+  if (net.role === 'host') doAct(G.players.findIndex(p => p.key === myKey), a);
+  else if (net.host?.open) net.host.send({ type: 'act', a });
+}
+
+// ====== 畫面 ======
+function showScreen(id) { for (const k of ['home', 'lobby', 'game']) $('#' + k).hidden = k !== id; }
+function myName() { return cleanName($('#myName').value) || '玩家'; }
+function saveName() { store.set('name', myName()); }
+function homeMsg(t, bad = true) { $('#homeMsg').textContent = t; $('#homeMsg').style.color = bad ? 'var(--bad)' : 'var(--mute)'; }
+
+let sel = { card: null, seats: [] }, lastKey = '', lastLog = -1, nightShown = false;
+function show(v) {
+  const prev = V; V = v;
+  if (v.phase === 'lobby') { nightShown = false; lastLog = -1; $('#dlgEnd').close(); $('#dlgNight').close(); showScreen('lobby'); return renderLobby(); }
+  showScreen('game');
+  // 要做的事變了，就清掉選擇
+  const key = [v.phase, v.round, v.actor, v.wait?.t].join('|');
+  if (key !== lastKey) { sel = { card: null, seats: [] }; if (v.wait && prev && v.actor === v.you) { chime(); toast(waitToast(v)); } lastKey = key; }
+  // 新的重要訊息跳出來
+  const fresh = lastLog >= 0 ? v.logN - lastLog : 0;
+  if (fresh > 0) v.log.slice(-Math.min(fresh, v.log.length)).filter(x => x.imp).slice(-3).forEach(x => toast(x.t));
+  lastLog = v.logN;
+  if (v.phase === 'night' && !v.me.ready && !nightShown) { nightShown = true; openNight(); }
+  if (v.phase !== 'night') $('#dlgNight').close();
+  renderGame();
+  if (v.phase === 'over' && !$('#dlgEnd').open) showEnd();
+  if (v.phase !== 'over' && $('#dlgEnd').open) $('#dlgEnd').close();
+}
+const waitToast = v => ({ skill: '輪到你發動技能，選擇目標', play: '輪到你出牌了', swapPick: '你可以讓一位玩家換一張出牌', swap: '你被要求換一張出牌', pass: '選下一位拿起始權的人' })[v.wait.t] || '輪到你了';
+
+function renderLobby() {
+  const v = V, host = net.role === 'host';
+  if ($('#lobbyCode').textContent !== v.code) { $('#lobbyCode').textContent = v.code; drawQR(inviteLink()); }
+  const rows = v.players.map((p, i) => `<li>${avatar(p.name, p.pid, p.ai)}<span class="ln">${esc(p.name)}</span>${i === 0 ? ICON.crown : ''}${i === v.you ? '<span class="tag me">你</span>' : ''}${p.ai ? '<span class="tag">電腦</span>' : ''}` +
+    (i === v.you ? `<button class="ib" data-rename aria-label="改名字">${ICON.pen}</button>` : '') +
+    (host && i !== v.you ? `<button class="ib" data-kick="${i}" aria-label="移除 ${esc(p.name)}">${ICON.x}</button>` : '') + '</li>');
+  for (let i = v.players.length; i < MIN; i++) rows.push('<li class="empty"><span class="lav" style="border:1px dashed var(--line)"></span><span class="ln">空位</span></li>');
+  $('#lobbySeats').innerHTML = rows.join('');
+  const n = v.players.length;
+  $('#btnAddAI').hidden = !host; $('#btnAddAI').disabled = n >= MAX;
+  $('#btnStart').hidden = !host; $('#btnStart').disabled = n < MIN || n > MAX;
+  $('#lobbyNote').textContent = host ? (n < MIN ? `至少要 ${MIN} 位玩家才能開始（最多 ${MAX} 位），可以等朋友加入或加入電腦。` : `目前 ${n} 人：守花 ${SETUP[n][0]} 人、剪花 ${SETUP[n][1]} 人。人到齊後按「開始遊戲」。`) : '等房主開始遊戲…';
+}
+$('#lobbySeats').onclick = async e => {
+  const k = e.target.closest('[data-kick]'), r = e.target.closest('[data-rename]');
+  if (k && net.role === 'host') {
+    const i = +k.dataset.kick, p = G.players[i]; if (!p || p.key === myKey) return;
+    if (!p.ai && !await ask('移除玩家', `要把 ${p.name} 移出房間嗎？`, '取消', '移除')) return;
+    const c = net.conns.get(p.pid); if (c) { try { c.send({ type: 'reject', why: '你被房主移出房間了' }); } catch {} net.conns.delete(p.pid); setTimeout(() => c.close(), 300); }
+    G.players.splice(i, 1); wake();
+  }
+  if (r) {
+    const name = cleanName(prompt('新的名字（最多 12 個字）', myName()));
+    if (!name) return;
+    $('#myName').value = name; saveName();
+    if (net.role === 'host') { G.players.find(p => p.key === myKey).name = name; wake(); }
+    else net.host?.open && net.host.send({ type: 'rename', name });
+  }
+};
+$('#btnAddAI').onclick = () => {
+  if (net.role !== 'host' || G.phase !== 'lobby' || G.players.length >= MAX) return;
+  const used = new Set(G.players.map(p => p.name)); let k = 1; while (used.has('電腦 ' + k)) k++;
+  G.players.push({ key: 'bot-' + rid(), pid: rid(), name: '電腦 ' + k, ai: true, online: true }); wake();
+};
+$('#btnStart').onclick = () => { if (net.role === 'host' && G.phase === 'lobby') startGame(); };
+
+function seatOrder(v) { const n = v.players.length; return Array.from({ length: n }, (_, k) => (v.you + k) % n); }
+function selectable(v) {
+  const w = v.wait; if (!w) return [];
+  return w.choices || [];
+}
+function renderGame() {
+  const v = V, me = v.players[v.you], role = ROLE[v.me.role], myTurn = v.actor === v.you;
+  const n = v.players.length;
+  // 頂端
+  $('#meBox').className = myTurn ? 'turn' : '';
+  $('#meBox').innerHTML = `${avatar(me.name, me.pid)}<div><b>${esc(me.name)}</b><small><span class="tag ${role.team}">${role.name}</span></small></div>`;
+  const phaseText = { night: '夜晚', skill: '發動技能', play: '出牌中', swapPick: '換牌', swap: '換牌', reveal: '公開結果', pass: '交出起始權', over: '遊戲結束' }[v.phase];
+  $('#status').textContent = v.round ? `第 ${v.round} / ${ROUNDS} 回合・${phaseText}` : phaseText;
+  // 場地
+  $('#sacNum').textContent = `${v.sac} / ${v.sacTh}`;
+  $('#sacIcons').innerHTML = Array.from({ length: Math.max(v.sac, v.sacTh) }, (_, i) => `<span style="opacity:${i < v.sac ? 1 : .2}">${ICON.bud.replace(/width="30" height="30"/, 'width="20" height="20"')}</span>`).join('');
+  $('#deadNum').textContent = `${v.dead} / ${v.killTh}`;
+  $('#deadIcons').innerHTML = Array.from({ length: Math.max(v.dead, v.killTh) }, (_, i) => `<span style="opacity:${i < v.dead ? 1 : .2};filter:grayscale(${i < v.dead ? .7 : 1})">${ICON.bud.replace(/width="30" height="30"/, 'width="20" height="20"')}</span>`).join('');
+  $('#safeNum').textContent = v.safe ? '已綻放' : '還沒';
+  $('#safeIcons').innerHTML = `<span style="opacity:${v.safe ? 1 : .2}">${ICON.flower.replace(/width="30" height="30"/, 'width="22" height="22"')}</span>`;
+  $('#safeArea').classList.toggle('on', v.safe);
+  $('#roundTrack').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i + 1 < v.round ? 'done' : i + 1 === v.round ? 'now' : ''}" title="第 ${i + 1} 回合">${i + 1}</i>`).join('');
+  // 技能
+  const sk = v.skill && v.round && ['skill', 'play', 'swapPick', 'swap'].includes(v.phase) ? v.skill : null;
+  $('#skillBanner').innerHTML = sk ? `<div class="banner"><span class="tok">${sk.n}</span><div><b>${esc(v.players[sk.by].name)} 的技能 ${sk.n} 號</b><div>${SKILL[sk.n]}${sk.targets?.length ? `：${sk.targets.map(t => esc(v.players[t].name)).join('、')}` : ''}</div></div></div>` : '';
+  // 上一次公開
+  const r = v.reveal;
+  $('#revealBox').innerHTML = r ? `<div class="reveal"><b>第 ${r.round} 回合公開${r.open ? '（照座位）' : '（洗混）'}</b><div class="cards">${r.cards.length ? r.cards.map(c => `<figure>${cardHTML(c.k, 'small')}${c.s != null ? `<figcaption>${esc(v.players[c.s].name)}</figcaption>` : ''}</figure>`).join('') : '<span class="mute">沒有牌</span>'}</div><div>${esc(r.text)}</div></div>` : '';
+  // 座位：從自己開始順時針
+  const picks = selectable(v);
+  $('#seats').innerHTML = seatOrder(v).map(i => {
+    const p = v.players[i], can = picks.includes(i), on = sel.seats.includes(i);
+    const tags = [];
+    if (i === v.you) tags.push('<span class="tag me">你</span>');
+    else if (i === (v.you + 1) % n) tags.push('<span class="tag">左手邊</span>');
+    else if (i === (v.you + n - 1) % n) tags.push('<span class="tag">右手邊</span>');
+    if (i === v.starter && v.round) tags.push(`<span class="tag start">${ICON.moon} 起始權</span>`);
+    if (p.ai) tags.push('<span class="tag">電腦</span>');
+    if (!p.online && !p.ai) tags.push('<span class="tag off">離線</span>');
+    if (v.phase === 'play' && v.must.includes(i)) tags.push('<span class="tag must">必出</span>');
+    if (v.phase === 'play' && v.bind?.includes(i)) tags.push('<span class="tag must">綁定</span>');
+    if (v.phase === 'over' && p.role) tags.push(`<span class="tag ${ROLE[p.role].team}">${ROLE[p.role].name}</span>`);
+    const act = v.phase === 'night' ? (p.ready || p.ai ? '已準備' : '看身分中…') : ({ played: '已出牌', passed: '不出', thinking: '思考中…', waiting: '' })[p.status] || '';
+    return `<button type="button" class="seat${v.actor === i ? ' turn' : ''}${can ? ' pick' : ''}${on ? ' sel' : ''}" data-seat="${i}" ${can ? '' : 'tabindex="-1"'} aria-label="${esc(p.name)}">
+      <span class="top">${avatar(p.name, p.pid, p.ai)}<span class="nm">${esc(p.name)}</span></span>
+      <span class="tags">${tags.join('')}</span>
+      <span class="info"><span class="backs">${'<i></i>'.repeat(Math.min(p.hand, 6))}</span>${p.hand} 張・技能 ${p.token ? p.token + ' 號（已用）' : '未用'}</span>
+      <span class="act">${p.status === 'played' ? '<span class="backs"><i></i></span> ' : ''}${act}</span></button>`;
+  }).join('');
+  // 紀錄
+  $('#log').innerHTML = v.log.slice().reverse().map(x => `<li${x.imp ? ' style="color:#fff;font-weight:700"' : ''}>${esc(x.t)}</li>`).join('');
+  renderDock();
+}
+function renderDock() {
+  const v = V, w = v.wait, me = v.me;
+  let prompt = '', acts = '', cardsPick = false;
+  if (w?.t === 'play') {
+    cardsPick = true;
+    prompt = w.must ? `輪到你：這回合一定要出一張牌${w.why === 'bind' ? '（綁定的人出牌了）' : ''}` : '輪到你：選一張牌面朝下打出，或不出';
+    acts = `<button class="primary" data-do="play" ${sel.card ? '' : 'disabled'}>打出這張</button>${w.must ? '' : '<button data-do="pass">不出</button>'}`;
+  } else if (w?.t === 'skill') {
+    prompt = `你的技能 ${v.skill.n} 號：${SKILL[v.skill.n]}。點選 ${w.need} 位玩家（已選 ${sel.seats.length}）`;
+    acts = `<button class="primary" data-do="skill" ${sel.seats.length === w.need ? '' : 'disabled'}>確定</button>`;
+  } else if (w?.t === 'swapPick') {
+    prompt = '技能 10：可以點一位出過牌的玩家，要他換一張出牌';
+    acts = `<button class="primary" data-do="swapPick" ${sel.seats.length === 1 ? '' : 'disabled'}>要他換牌</button><button data-do="noSwap">不換</button>`;
+  } else if (w?.t === 'swap') {
+    cardsPick = true;
+    prompt = `${esc(v.players[v.starter].name)} 要你換一張出牌：你剛出的是「${CARD[w.played.k]}」，選一張手牌換上去`;
+    acts = `<button class="primary" data-do="swap" ${sel.card ? '' : 'disabled'}>換這張</button>`;
+  } else if (w?.t === 'pass') {
+    prompt = '把起始權交給下一位（還沒用過技能的人）';
+    acts = `<button class="primary" data-do="give" ${sel.seats.length === 1 ? '' : 'disabled'}>交給他</button>`;
+  } else {
+    const a = v.actor != null ? v.players[v.actor].name : '';
+    prompt = v.phase === 'night' ? (me.ready ? '等其他人看完身分…' : '先看看你的身分') :
+      v.phase === 'reveal' ? '公開結果…' : v.phase === 'over' ? `${TEAM[v.winner]}獲勝` :
+      v.phase === 'skill' ? `等 ${esc(a)} 發動技能…` : v.phase === 'pass' ? `等 ${esc(a)} 交出起始權…` :
+      v.phase === 'swapPick' || v.phase === 'swap' ? `等 ${esc(a)} 換牌…` : `等 ${esc(a)} 出牌…`;
+  }
+  $('#prompt').innerHTML = prompt; $('#prompt').className = w ? 'turn' : '';
+  $('#hand').innerHTML = me.hand.length ? me.hand.map(c => `<button type="button" class="card ${c.k}${cardsPick ? ' pick' : ''}${sel.card === c.id ? ' sel' : ''}" data-card="${c.id}" ${cardsPick ? '' : 'disabled'} aria-label="${CARD[c.k]}">${ICON[c.k]}<span>${CARD[c.k]}</span></button>`).join('') : '<span class="mute">手上沒有牌了</span>';
+  $('#actions').innerHTML = acts;
+  const played = me.played && ['play', 'swapPick', 'swap'].includes(v.phase) ? `<span class="mute">這回合你出了：</span>${cardHTML(me.played.k, 'small')}` : '';
+  $('#myInfo').innerHTML = `<span class="tag ${ROLE[me.role].team}">${ROLE[me.role].name}・${TEAM[ROLE[me.role].team]}</span><span class="tag">技能 ${me.token} 號${me.used ? '（已用）' : ''}</span>${played}`;
+  document.documentElement.style.setProperty('--dockH', $('#dock').offsetHeight + 'px');
+}
+$('#hand').onclick = e => {
+  const b = e.target.closest('[data-card]'); if (!b || b.disabled) return;
+  const id = +b.dataset.card; sel.card = sel.card === id ? null : id; renderDock();
+};
+$('#seats').onclick = e => {
+  const b = e.target.closest('[data-seat]'); if (!b || !V?.wait) return;
+  const i = +b.dataset.seat; if (!selectable(V).includes(i)) return;
+  const need = V.wait.t === 'skill' ? V.wait.need : 1;
+  if (sel.seats.includes(i)) sel.seats = sel.seats.filter(x => x !== i);
+  else sel.seats = need === 1 ? [i] : [...sel.seats, i].slice(-need);
+  renderGame();
+};
+$('#actions').onclick = e => {
+  const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
+  const d = b.dataset.do;
+  if (d === 'play') send({ t: 'play', id: sel.card });
+  if (d === 'pass') send({ t: 'play', id: null });
+  if (d === 'skill') send({ t: 'skill', targets: sel.seats });
+  if (d === 'swapPick') send({ t: 'swapPick', seat: sel.seats[0] });
+  if (d === 'noSwap') send({ t: 'swapPick', seat: null });
+  if (d === 'swap') send({ t: 'swap', id: sel.card });
+  if (d === 'give') send({ t: 'pass', seat: sel.seats[0] });
+  sel = { card: null, seats: [] };
+};
+new ResizeObserver(() => document.documentElement.style.setProperty('--dockH', $('#dock').offsetHeight + 'px')).observe($('#dock'));
+
+// 夜晚／身分視窗
+function nightHTML() {
+  const me = V.me, role = ROLE[me.role];
+  return `<div class="rolecard"><span class="card ${role.card}">${ICON[role.card]}<span>${CARD[role.card]}</span></span><div><div class="rn">${role.name}</div><span class="tag ${role.team}">${TEAM[role.team]}</span><p style="margin:6px 0 0">${role.desc}</p></div></div>
+   <p style="margin:12px 0 4px"><b>你的手牌：</b>${me.hand.map(c => CARD[c.k]).join('、') || '沒有了'}</p>
+   <b>你的情報</b><ul class="notes">${me.notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+}
+function openNight() { $('#nightTitle').textContent = '夜晚降臨'; $('#nightBody').innerHTML = nightHTML(); $('#btnReady').textContent = '我看好了'; $('#dlgNight').showModal(); }
+$('#btnReady').onclick = () => { $('#dlgNight').close(); if (V?.phase === 'night' && !V.me.ready) send({ t: 'ready' }); };
+$('#btnIntel').onclick = () => { if (!V?.me) return; $('#nightTitle').textContent = '我的身分與情報'; $('#nightBody').innerHTML = nightHTML(); $('#btnReady').textContent = V.phase === 'night' && !V.me.ready ? '我看好了' : '關閉'; $('#dlgNight').showModal(); };
+
+// 結束畫面
+function showEnd() {
+  const v = V, myTeam = ROLE[v.me.role].team;
+  $('#endWinner').className = 'winner ' + v.winner;
+  $('#endWinner').innerHTML = `<div class="big">${TEAM[v.winner]}獲勝</div><div>${esc(v.why)}</div><div class="mute" style="margin-top:6px">${myTeam === v.winner ? '你們贏了！' : '你們輸了，下一局再來'}</div>`;
+  const order = v.players.map((p, i) => i).sort((a, b) => (ROLE[v.players[a].role].team === v.winner ? 0 : 1) - (ROLE[v.players[b].role].team === v.winner ? 0 : 1));
+  $('#endList').innerHTML = order.map(i => { const p = v.players[i], r = ROLE[p.role]; return `<li class="${r.team === v.winner ? 'win' : ''}">${avatar(p.name, p.pid, p.ai)}<span class="ln">${esc(p.name)}${i === v.you ? ' <span class="tag me">你</span>' : ''}</span><span class="tag ${r.team}">${r.name}</span><span class="mute">技能 ${p.token}</span></li>`; }).join('');
+  $('#btnAgain').hidden = net.role !== 'host';
+  $('#dlgEnd').showModal();
+}
+function backToLobby() {
+  if (net.role !== 'host' || !G) return;
+  const ps = G.players.filter(p => p.ai || p.online).map(({ key, pid, name, ai, online }) => ({ key, pid, name, ai, online }));
+  G = { phase: 'lobby', code: net.code, players: ps.sort((a, b) => (b.key === myKey) - (a.key === myKey)), log: [] };
+  wake();
+}
+$('#btnAgain').onclick = () => { $('#dlgEnd').close(); backToLobby(); };
+$('#btnEndLeave').onclick = () => leave();
+$('#dlgEnd').addEventListener('cancel', e => e.preventDefault());
+
+// ====== 訊息、確認、設定 ======
+const toastQ = []; let toastBusy = false;
+function toast(text, ms = 2400) { if (!text) return; toastQ.push([text, ms]); if (toastQ.length > 6) toastQ.shift(); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const it = toastQ.shift(); if (!it) { toastBusy = false; return; }
+  toastBusy = true;
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = it[0];
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); setTimeout(nextToast, 200); }, 220); }, it[1]);
+}
+function ask(title, text, no, yes) {
+  return new Promise(res => {
+    const d = $('#dlgAsk');
+    $('#askTitle').textContent = title; $('#askText').textContent = text; $('#askNo').textContent = no; $('#askYes').textContent = yes;
+    $('#askNo').onclick = () => { d.close(); res(false); };
+    $('#askYes').onclick = () => { d.close(); res(true); };
+    d.oncancel = () => res(false);
+    d.showModal(); $('#askNo').focus();
+  });
+}
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+document.querySelectorAll('dialog:not(#dlgChat):not(#dlgNight):not(#dlgEnd):not(#dlgAsk)').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+async function leave() {
+  if (!await ask('離開房間', net.role === 'host' ? '你是房主，離開後房間就會關閉，其他人也沒辦法繼續。' : '離開後可以用同一個名字重新加入。', '留下來', '離開房間')) return;
+  $('#dlgEnd').close(); $('#dlgSet').close();
+  if (net.role === 'host') try { localStorage.removeItem('garden-host'); } catch {}
+  netReset(); history.replaceState(null, '', location.pathname + location.search);
+  showScreen('home'); homeMsg('', false); paintInvite();
+}
+function drainBorder(d, sec) {
+  d.querySelector('.drain')?.remove();
+  const w = d.offsetWidth, h = d.offsetHeight;
+  d.insertAdjacentHTML('beforeend', `<svg class="drain" viewBox="0 0 ${w} ${h}" style="--t:${sec}s" aria-hidden="true"><rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="13" pathLength="100"/></svg>`);
+}
+let setTimer = 0;
+function armSettings() { const d = $('#dlgSet'); drainBorder(d, 2.5); clearTimeout(setTimer); setTimer = setTimeout(() => d.open && d.close(), 2500); }
+$('#btnSet').onclick = () => { $('#btnEndGame').hidden = net.role !== 'host' || !V || V.phase === 'lobby'; $('#setBuild').textContent = 'build ' + BUILD; $('#dlgSet').showModal(); armSettings(); };
+$('#dlgSet').addEventListener('close', () => { clearTimeout(setTimer); $('#dlgSet').querySelector('.drain')?.remove(); });
+$('#btnLeave').onclick = () => { $('#dlgSet').close(); leave(); };
+$('#btnEndGame').onclick = async () => { $('#dlgSet').close(); if (await ask('結束遊戲', '要結束這局，大家回到房間嗎？', '繼續玩', '結束遊戲')) backToLobby(); };
+function openConn() {
+  const host = net.role === 'host', on = host ? [...net.conns.values()].filter(c => c.open).length : (net.host?.open ? 1 : 0);
+  $('#connBody').innerHTML = `<p>房間代碼：<b>${esc(net.code || '')}</b></p><p>你的角色：${host ? '房主（你的瀏覽器負責整局遊戲，請保持網頁開著）' : '加入的玩家'}</p><p>${host ? `目前有 ${on} 位玩家連線中` : on ? '跟房主連線正常' : '跟房主的連線中斷了'}</p><p class="mute">連線方式：瀏覽器直接互連（PeerJS）。如果斷線，重新整理後用同一個名字加入就能接手。</p>`;
+  $('#dlgConn').showModal();
+}
+$('#btnConn').onclick = () => { $('#dlgSet').close(); openConn(); };
+$('#btnLobbyConn').onclick = openConn;
+$('#btnLobbyLeave').onclick = leave;
+$('#btnRules').onclick = $('#btnLobbyRules').onclick = $('#btnRulesHome').onclick = () => $('#dlgRules').showModal();
+$('#skillList').innerHTML = Object.entries(SKILL).map(([k, t]) => `<div><b>${k}.</b> ${t}</div>`).join('');
+$('#btnCopyCode').onclick = () => copyText(net.code, '已複製房間代碼');
+$('#qrBox').onclick = () => copyText(inviteLink(), '已複製邀請連結');
+async function copyText(text, ok) { try { await navigator.clipboard.writeText(text); toast(ok); } catch { prompt('複製這段文字：', text); } }
+function drawQR(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  catch { $('#qrBox').textContent = '點這裡複製連結'; }
+}
+
+// 提示音效
+let soundOn = store.get('sound') !== '0', audioCtx = null;
+function chime() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ac = audioCtx, t0 = ac.currentTime + .02;
+    [[784, 0], [1175, .16]].forEach(([f, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(.22, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + d + .45);
+      o.connect(g).connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + .5);
+    });
+  } catch {}
+}
+addEventListener('pointerdown', () => { if (soundOn && !audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }, { once: true, capture: true });
+function paintSound() { $('#btnSound').setAttribute('aria-pressed', String(soundOn)); $('#soundLbl').textContent = '提示音效：' + (soundOn ? '開' : '關'); }
+$('#btnSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn ? '1' : '0'); paintSound(); if (soundOn) chime(); armSettings(); };
+paintSound();
+
+// ====== 聊天與彈幕 ======
+const chat = { list: [], unread: 0, lanes: [], fly: store.get('danmaku') !== '0', nextAt: 0 };
+const cleanChat = t => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+function chatAdd(m, fly = true) {
+  const msg = { name: cleanName(m?.name) || '玩家', pid: String(m?.pid || '').slice(0, 8), text: cleanChat(m?.text) };
+  if (!msg.text) return;
+  chat.list.push(msg); if (chat.list.length > 100) chat.list.shift();
+  if (fly && !$('#dlgChat').open) chat.unread++;
+  renderChat();
+  if (fly) danmaku(msg);
+}
+function renderChat() {
+  document.querySelectorAll('.chatBtn .dot').forEach(d => { d.hidden = !chat.unread; d.textContent = chat.unread > 9 ? '9+' : chat.unread; });
+  if (!$('#dlgChat').open) return;
+  const mine = V?.players?.[V.you]?.pid;
+  $('#chatList').innerHTML = chat.list.length ? chat.list.map(m => `<li><span class="lav" style="background:${colorOf(m.pid || m.name)}">${esc(firstChar(m.name))}</span><div><b>${esc(m.name)}${m.pid && m.pid === mine ? ' <span class="tag me">你</span>' : ''}</b><p>${esc(m.text)}</p></div></li>`).join('') : '<li class="empty">還沒有人說話</li>';
+  $('#chatList').scrollTop = $('#chatList').scrollHeight;
+}
+function danmaku(m) {
+  if (!chat.fly) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return toast(`${m.name}：${m.text}`);
+  const box = $('#danmaku'), small = innerWidth <= 600, H = small ? 30 : 34, rows = Math.max(1, Math.floor(box.clientHeight / H)), now = Date.now();
+  let lane = 0; for (let i = 0; i < rows; i++) if ((chat.lanes[i] || 0) < (chat.lanes[lane] || 0)) lane = i;
+  const el = document.createElement('span'); el.style.top = lane * H + 'px';
+  el.innerHTML = `<i style="color:${colorOf(m.pid || m.name)};filter:brightness(1.5)">${esc(m.name)}</i>${esc(m.text)}`;
+  box.appendChild(el);
+  const speed = small ? 90 : 160, far = innerWidth + el.offsetWidth + 40;
+  chat.lanes[lane] = Math.max(now, chat.lanes[lane] || 0) + (el.offsetWidth + 60) / speed * 1000;
+  el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-far}px)` }], { duration: far / speed * 1000, easing: 'linear' }).onfinish = () => el.remove();
+}
+function sendChat(text) {
+  text = cleanChat(text); if (!text || !net.role) return;
+  if (net.role === 'host') { const now = Date.now(); const wait = Math.max(0, chat.nextAt - now); chat.nextAt = now + wait + 300; setTimeout(() => hostChat(G.players.findIndex(p => p.key === myKey), text), wait); return; }
+  const wait = Math.max(0, chat.nextAt - Date.now()); chat.nextAt = Date.now() + wait + 650;
+  setTimeout(() => net.host?.open && net.host.send({ type: 'chat', text }), wait);
+}
+function hostChat(s, text) {
+  const p = G?.players[s]; if (!p) return;
+  const m = { name: p.name, pid: p.pid, text: cleanChat(text) }; if (!m.text) return;
+  chatAdd(m);
+  for (const c of net.conns.values()) if (c.open) try { c.send({ type: 'chat', m }); } catch {}
+  saveHost();
+}
+function chatReset() { chat.list = []; chat.unread = 0; chat.lanes = []; $('#dlgChat').close(); $('#danmaku').innerHTML = ''; renderChat(); }
+function openChat() {
+  const d = $('#dlgChat'); if (d.open) return d.close();
+  chat.unread = 0; d.show(); renderChat(); if (innerWidth > 600) $('#chatInput').focus();
+}
+document.querySelectorAll('.chatBtn').forEach(b => b.onclick = openChat);
+$('#btnCloseChat').onclick = () => $('#dlgChat').close();
+$('#dlgChat').addEventListener('close', renderChat);
+$('#dlgChat').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('#dlgChat').close(); } });
+$('#chatForm').onsubmit = e => { e.preventDefault(); const i = $('#chatInput'); sendChat(i.value); i.value = ''; i.focus(); };
+$('#chatDanmaku').checked = chat.fly;
+$('#chatDanmaku').onchange = e => { chat.fly = e.target.checked; store.set('danmaku', chat.fly ? '1' : '0'); if (!chat.fly) $('#danmaku').innerHTML = ''; };
+
+// ====== 首頁 ======
+$('#myName').value = store.get('name') || ['月光', '夜露', '花影', '晚風', '星砂'][Math.floor(Math.random() * 5)] + Math.floor(Math.random() * 90 + 10);
+$('#myName').onchange = saveName;
+$('#heroCards').innerHTML = ['flower', 'bud', 'blade', 'leaf'].map((k, i) => `<span class="card ${k}" style="transform:rotate(${(i - 1.5) * 6}deg)">${ICON[k]}<span>${CARD[k]}</span></span>`).join('');
+$('#buildTag').textContent = 'build ' + BUILD;
+$('#changeList').innerHTML = CHANGELOG.map(([d, t]) => `<li><span class="mute">${d}</span><b>${esc(t)}</b></li>`).join('');
+$('#btnChanges').onclick = () => $('#dlgChanges').showModal();
+$('#btnHost').onclick = () => hostRoom(null);
+$('#btnJoin').onclick = () => joinRoom($('#joinCode').value);
+$('#joinCode').oninput = () => { const v = $('#joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v !== $('#joinCode').value) $('#joinCode').value = v; };
+$('#joinCode').onkeydown = e => { if (e.key === 'Enter') joinRoom($('#joinCode').value); };
+const linkCode = () => (location.hash.slice(1).toUpperCase().match(/^[A-Z0-9]{4}$/) || [])[0];
+function paintInvite() {
+  const c = linkCode(), b = $('#btnInvited');
+  b.hidden = !c; if (c) { b.textContent = `加入房間 ${c}`; b.onclick = () => joinRoom(c); }
+  $('#btnHost').classList.toggle('primary', !c);
+}
+// 房主重新整理：同一個分頁回到自己開的房間
+(() => {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('garden-host') || 'null'); } catch {}
+  const c = linkCode();
+  if (saved && c && saved.code === c && saved.key === myKey && saved.G && Date.now() - (saved.at || 0) < 6 * 3600e3) { hostRoom(saved); return; }
+  showScreen('home'); paintInvite();
+  if (c && sessionStorage.getItem('garden-joined') === c) joinRoom(c); // 加入的人重新整理也直接回去
+})();
+addEventListener('pagehide', () => { try { if (net.role === 'client' && net.joined) sessionStorage.setItem('garden-joined', net.code); else sessionStorage.removeItem('garden-joined'); } catch {} });
+if (TEST) window.__garden = { get G() { return G; }, get V() { return V; }, send, botAct, actor, startGame, backToLobby, doAct, me: () => G.players.findIndex(p => p.key === myKey) };
+</script>
+</body>
+</html>

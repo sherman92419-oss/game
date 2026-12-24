@@ -105,6 +105,15 @@ const GAMES = [
     art: 'tripo',
   },
   {
+    name: '月夜花園',
+    url: './garden/',
+    players: '5–10',
+    ai: true,
+    short: '守住月花，小心藏在身邊的剪刀。',
+    about: '陣營推理遊戲。守花陣營要把花苞送進月光花壇、讓唯一的月花平安綻放；剪花陣營混在其中，想剪下月花。每回合大家偷偷決定要不要出牌，洗混後一起公開。可以開房間用不同裝置一起玩，也能打字聊天、看彈幕。',
+    art: 'garden',
+  },
+  {
     name: '下一款遊戲',
     players: '?',
     short: '製作中，敬請期待。',
@@ -128,6 +137,14 @@ const ART = {
   </svg>`,
   tripo: `<svg viewBox="0 0 200 150" aria-hidden="true">
     ${[[-16,30,'var(--pink)'],[0,72,'var(--blue)'],[16,114,'var(--purple)']].map(([r,x,c])=>`<g transform="rotate(${r} ${x+26} 110)"><rect x="${x}" y="40" width="52" height="76" rx="8" fill="${c}" stroke="var(--bg)" stroke-width="3"/><text x="${x+26}" y="88" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">7</text></g>`).join('')}
+  </svg>`,
+  garden: `<svg viewBox="0 0 200 150" aria-hidden="true">
+    <circle cx="150" cy="38" r="20" fill="#f4e7b0"/><circle cx="160" cy="32" r="18" fill="var(--bg)"/>
+    <g fill="#f4d35e">${[0,72,144,216,288].map(a=>`<ellipse cx="92" cy="72" rx="11" ry="16" transform="rotate(${a} 92 88)"/>`).join('')}</g><circle cx="92" cy="88" r="9" fill="#fff8dc"/>
+    <path d="M92 104v34" stroke="var(--green)" stroke-width="4"/>
+    <path d="M52 122c8-7 9-16 0-24-9 8-8 17 0 24z" fill="var(--pink)"/><path d="M52 122v16" stroke="var(--green)" stroke-width="3"/>
+    <path d="M136 126c7-6 8-14 0-21-8 7-7 15 0 21z" fill="var(--pink)"/><path d="M136 126v12" stroke="var(--green)" stroke-width="3"/>
+    <g fill="none" stroke="#e5484d" stroke-width="4" stroke-linecap="round"><circle cx="160" cy="124" r="6"/><circle cx="176" cy="124" r="6"/><path d="M163 119l14-22M173 119l-14-22"/></g>
   </svg>`,
   soon: `<svg viewBox="0 0 200 150" aria-hidden="true" fill="none" stroke="var(--mute)" stroke-width="4" stroke-linecap="round">
     <rect x="60" y="30" width="80" height="80" rx="14" stroke-dasharray="10 9"/>
