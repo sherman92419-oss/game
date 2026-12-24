@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>砌磚坊</title>
+<meta name="description" content="砌磚坊：2 到 4 人的線上砌磚遊戲。從磚窯挑同色的磚，排上備料架，再砌上自己的牆面拿分。">
+<meta name="theme-color" content="#2b2d31">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='13' height='13' rx='2' fill='%23c8553d'/%3E%3Crect x='17' y='2' width='13' height='13' rx='2' fill='%23e3b23c'/%3E%3Crect x='2' y='17' width='13' height='13' rx='2' fill='%233f7cac'/%3E%3Crect x='17' y='17' width='13' height='13' rx='2' fill='%23ecebe4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2b2d31;--seat:#36393f;--seat2:#42464d;--ink:#eceef1;--mute:#a7acb4;--dark:#1d1f23;--line:#4a4d55;
+ --c0:#c8553d;--c1:#3f7cac;--c2:#e3b23c;--c3:#ecebe4;--c4:#34343f;
+ --gold:#ffd23f;--bad:#e5484d;--turn:#a855f7;--turnBg:rgba(168,85,247,.13)} /* 紫色＝輪到誰；黃色＝可以點的東西 */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:40px;padding:6px 14px;background:var(--seat2);color:var(--ink);font-weight:700}
+button:hover{background:#50555d}button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:#e3e5e8;color:#202225}button.primary:hover{background:#cfd2d6}
+button.danger{background:var(--bad);color:#fff}button.danger:hover{background:#f06a6e}
+button:focus-visible,.pick:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;min-height:44px;border-radius:8px;border:1px solid #50535b;background:#1f2125;color:var(--ink);padding:0 12px}
+.ib{background:transparent;min-height:40px;min-width:40px;padding:0;display:inline-grid;place-items:center;border:1px solid transparent}
+.ib:hover{background:#40434a}
+.tb{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--line);position:relative}
+.tb:hover{background:#40434a}
+.tb .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
+svg{flex:none}
+.mute{color:var(--mute)}
+.lav{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-weight:900;color:#fff;flex:none;font-size:15px}
+.lav.ai{background:#5a6170}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:#4a4f58;color:#fff;white-space:nowrap;line-height:1.5}
+.tag.me{background:var(--turn)}.tag.off{background:#666}.tag.first{background:#5b4a2a;color:#ffe2a8}
+/* 訊息：從上方滑進來，一個接一個 */
+#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92vw,480px)}
+.toast{background:#111214;color:#fff;border:1px solid #3f4147;padding:8px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.45);font-weight:700;font-size:14px;text-align:center;animation:tin .22s ease-out;transition:opacity .22s,transform .22s}
+.toast.out{opacity:0;transform:translateY(-14px)}
+@keyframes tin{from{opacity:0;transform:translateY(-14px)}}
+#netBar{position:fixed;left:0;right:0;bottom:0;z-index:85;background:var(--bad);color:#fff;text-align:center;font-weight:700;padding:8px 12px}
+/* 視窗 */
+dialog{border:0;border-radius:14px;padding:24px;width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 28px);background:var(--seat);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(10,11,14,.6)}
+dialog h2{margin:0 0 12px;font-size:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.opts{display:grid;gap:8px}.opts button{display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:46px}
+.drain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.drain rect{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:100;stroke-dashoffset:0;animation:drain var(--t,2.5s) linear forwards}
+@keyframes drain{to{stroke-dashoffset:100}}
+#dlgRules{width:min(620px,calc(100vw - 28px))}
+#dlgRules dl{display:grid;gap:12px;margin:0}#dlgRules dt{font-weight:900}#dlgRules dd{margin:2px 0 0;color:#d7dae0}
+#dlgRules table{border-collapse:collapse;font-size:14px}#dlgRules td,#dlgRules th{border:1px solid var(--line);padding:4px 10px;text-align:center}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}.timeline li{display:grid;grid-template-columns:96px 1fr;gap:8px}.timeline b{color:#fff}
+/* 首頁 */
+.corner{position:fixed;top:12px;display:flex;gap:6px;z-index:5}.corner.l{left:12px}.corner.r{right:12px}
+#home{min-height:100dvh;display:grid;place-items:center;padding:70px 20px 60px}
+.homebox{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;max-width:900px;width:100%}
+.brand h1{font-size:54px;margin:8px 0 4px;font-weight:900;letter-spacing:2px}
+.brand p{margin:0;color:#d7dae0}
+.hero{display:grid;grid-template-columns:repeat(5,42px);gap:6px}
+.hero .t{--t:42px}
+.homeform{display:grid;gap:12px}
+.homeform label{font-size:13px;color:var(--mute)}
+.joinrow{display:flex;gap:8px}.joinrow input{flex:1;text-transform:uppercase;letter-spacing:3px;font-weight:700}
+#homeMsg{min-height:22px;color:var(--bad);font-weight:700;font-size:14px}
+.build{position:fixed;right:14px;bottom:12px;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
+.build button{min-height:32px;min-width:32px}
+@media(max-width:720px){.homebox{grid-template-columns:1fr;gap:24px}.brand h1{font-size:42px}}
+/* 等待室 */
+#lobby{min-height:100dvh;padding:70px 16px 40px;display:grid;justify-items:center;align-content:start}
+.lobbybox{width:min(520px,100%);display:grid;gap:14px}
+.share{display:flex;align-items:center;gap:20px}
+#qrBox{width:132px;height:132px;background:#fff;border-radius:10px;padding:6px;cursor:pointer;display:grid;place-items:center;color:#222;font-size:12px;text-align:center;border:0}
+#qrBox svg{width:100%;height:100%}
+.code{font-size:40px;font-weight:900;letter-spacing:4px;display:flex;align-items:center;gap:6px}
+#lobbySeats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#lobbySeats li{display:flex;align-items:center;gap:10px;background:var(--seat);border-radius:10px;padding:6px 10px;min-height:48px}
+#lobbySeats li.empty{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+#lobbySeats .ln{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobbyNote{color:var(--mute);font-size:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--dark);padding:4px;border-radius:10px}
+.seg button{background:transparent;min-height:40px}.seg button.on{background:var(--seat2);box-shadow:inset 0 0 0 2px var(--turn)}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+/* 磚 */
+.t{--t:30px;width:var(--t);height:var(--t);border-radius:calc(var(--t) * .16);display:inline-grid;place-items:center;font-style:normal;font-weight:900;font-size:calc(var(--t) * .48);line-height:1;color:#fff;flex:none;padding:0;min-height:0;border:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.18);position:relative}
+.t.c0{background:var(--c0)}.t.c1{background:var(--c1)}.t.c2{background:var(--c2);color:#3b2a05}.t.c3{background:var(--c3);color:#3a3a3a}.t.c4{background:var(--c4);box-shadow:inset 0 0 0 2px #6b6b7c,inset 0 -3px 0 rgba(0,0,0,.3)}
+.t.f{background:#f7e3b5;color:#5b3a10;box-shadow:inset 0 0 0 2px #b07b2c}
+button.t:hover{filter:brightness(1.12)}
+.t.pick{outline:2px solid var(--gold);outline-offset:1px;cursor:pointer}
+.t.sel{outline:3px solid var(--gold);outline-offset:2px;transform:translateY(-3px)}
+/* 遊戲畫面 */
+#game{padding-bottom:24px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+#meBox{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:12px;border:2px solid transparent}
+#meBox.turn{border-color:var(--turn);background:var(--turnBg)}
+#meBox b{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meBox small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+#status{flex:1;font-weight:700;color:#d7dae0;text-align:center}
+.tbBtns{display:flex;gap:6px}
+@media(max-width:640px){.tb span.w{display:none}.tb{padding:6px 9px}#status{order:5;flex-basis:100%;font-size:14px}}
+#main{max-width:1100px;margin:0 auto;padding:0 14px;display:grid;gap:12px}
+@media(min-width:980px){#main{grid-template-columns:1fr auto;align-items:start}}
+/* 磚窯 */
+#market{background:var(--seat);border-radius:14px;padding:12px;display:grid;gap:10px}
+#market h3{margin:0;font-size:14px;color:var(--mute);display:flex;justify-content:space-between}
+#kilns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.kiln{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#5a4636,#3b2e25);box-shadow:inset 0 0 0 3px #6e5643;display:grid;grid-template-columns:repeat(2,32px);gap:4px;place-content:center;position:relative}
+.kiln .t{--t:32px}
+.kiln.empty{opacity:.35}
+.kiln b{position:absolute;top:-4px;left:-4px;font-size:11px;background:#2b2d31;border-radius:99px;padding:0 6px;color:var(--mute)}
+#center{background:var(--dark);border-radius:12px;padding:10px;min-height:58px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#center .t{--t:32px}
+#center .grp{display:flex;gap:3px;padding:3px;border-radius:8px}
+#center .empty{color:var(--mute);font-size:14px}
+@media(max-width:520px){.kiln{width:84px;height:84px;grid-template-columns:repeat(2,28px)}.kiln .t,#center .t{--t:28px}#kilns{gap:8px}}
+/* 玩家牆板 */
+.pb{background:var(--seat);border-radius:14px;padding:10px 12px;border:2px solid transparent;display:grid;gap:8px;--t:20px}
+.pb.turn{border-color:var(--turn);background:#3b3446}
+.pb.big{--t:clamp(24px,7.4vw,36px)}
+.pbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pbh .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbh .sc{margin-left:auto;font-weight:900;font-size:20px;white-space:nowrap}.pb.big .pbh .sc{font-size:26px}
+.pbb{display:flex;gap:calc(var(--t) * .4);align-items:start}
+.lines,.wall{display:grid;gap:3px}.lines{justify-items:end}
+.lrow{display:flex;gap:3px;justify-content:flex-end;border-radius:6px;padding:0;border:0;background:transparent;min-height:0}
+.slot{width:var(--t);height:var(--t);border-radius:calc(var(--t) * .16);background:#26282d;box-shadow:inset 0 0 0 1px #4a4d55;display:inline-grid;place-items:center;flex:none}
+.slot .t{--t:inherit;width:var(--t);height:var(--t)}
+.lrow.pick{outline:2px solid var(--gold);outline-offset:2px;cursor:pointer}.lrow.pick:hover .slot{background:#3d3a28}
+.wall{grid-template-columns:repeat(5,var(--t))}
+.wc{width:var(--t);height:var(--t);border-radius:calc(var(--t) * .16);display:grid;place-items:center;font-weight:900;font-size:calc(var(--t) * .48);background:#26282d;box-shadow:inset 0 0 0 1px #4a4d55;padding:0;min-height:0;border:0;color:#fff}
+.wc.h{opacity:.28}.wc.h.c2,.wc.h.c3{color:#333}
+.wc.h.c0{background:var(--c0)}.wc.h.c1{background:var(--c1)}.wc.h.c2{background:var(--c2)}.wc.h.c3{background:var(--c3)}.wc.h.c4{background:var(--c4)}
+.wc .t{--t:inherit;width:var(--t);height:var(--t)}
+.wc.pick{outline:2px solid var(--gold);outline-offset:1px;cursor:pointer;opacity:1;background:#4a4528}
+.wc.new .t{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.floor{display:flex;gap:3px;align-items:end;border-radius:6px;padding:0;background:transparent;border:0;min-height:0;justify-content:flex-start;flex-wrap:nowrap}
+.floor .fs{display:grid;gap:1px;justify-items:center;font-size:11px;color:#ff9a9c;font-weight:700}
+.floor.pick{outline:2px solid var(--gold);outline-offset:3px;cursor:pointer}
+.floor .lbl{font-size:12px;color:var(--mute);margin-right:6px;align-self:center;white-space:nowrap}
+#others{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#mine{display:grid;gap:8px}
+#prompt{font-weight:700;background:var(--seat);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:52px}
+#prompt.turn{color:#e9d5ff;box-shadow:inset 0 0 0 2px var(--turn);background:var(--turnBg)}
+#prompt span{flex:1;min-width:180px}
+#sumBox{background:#2c3140;border-radius:12px;padding:8px 12px;font-size:14px}
+#logBox{max-width:1100px;margin:12px auto 0;padding:0 14px}
+#logBox summary{cursor:pointer;color:var(--mute);font-weight:700;padding:6px 0}
+#log{list-style:none;margin:0;padding:8px 12px;background:var(--dark);border-radius:10px;max-height:240px;overflow:auto;font-size:14px;display:grid;gap:3px}
+/* 結束畫面 */
+#dlgEnd{width:min(600px,calc(100vw - 28px))}#dlgEnd::backdrop{backdrop-filter:blur(6px);background:rgba(10,11,14,.55)}
+.winner{text-align:center;padding:4px 0 12px}.winner .big{font-size:30px;font-weight:900;color:var(--gold)}
+#endTable{width:100%;border-collapse:collapse;font-size:14px}
+#endTable th,#endTable td{padding:6px 6px;text-align:center;border-bottom:1px solid #44474e}
+#endTable td:first-child,#endTable th:first-child{text-align:left}
+#endTable tr.win td{color:var(--gold);font-weight:900}
+#endTable .who{display:flex;align-items:center;gap:8px}
+#endTable .lav{width:28px;height:28px;font-size:13px}
+/* 聊天：右下角的聊天方塊＋從右往左飄的彈幕 */
+#dlgChat{position:fixed;inset:auto 12px 12px auto;margin:0;width:min(360px,calc(100vw - 24px));max-height:min(55vh,440px);padding:0;display:none;flex-direction:column;border:1px solid var(--line);z-index:60}
+#dlgChat[open]{display:flex}
+#dlgChat .chd{display:flex;align-items:center;gap:8px;padding:10px 8px 8px 16px;border-bottom:1px solid #44474e}
+#dlgChat .chd h2{margin:0;font-size:17px;flex:1}
+#chatList{list-style:none;margin:0;padding:10px 14px;overflow-y:auto;flex:1;min-height:110px;display:grid;gap:8px;align-content:start}
+#chatList li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+#chatList .lav{width:28px;height:28px;font-size:13px}
+#chatList b{font-size:13px;color:var(--mute)}
+#chatList p{margin:1px 0 0;overflow-wrap:anywhere;line-height:1.4}
+#chatList .empty{display:block;color:var(--mute);text-align:center;padding:18px 0}
+#chatForm{display:flex;gap:6px;padding:10px;border-top:1px solid #44474e}#chatForm input{flex:1}
+#chatOpts{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:0 14px 12px;cursor:pointer}
+#chatOpts input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--turn)}
+#danmaku{position:fixed;left:0;right:0;top:70px;height:44vh;pointer-events:none;z-index:70;overflow:hidden}
+#danmaku span{position:absolute;left:100%;white-space:nowrap;font-size:20px;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px rgba(0,0,0,.8)}
+#danmaku span i{font-style:normal;margin-right:6px}
+@media(max-width:600px){#danmaku{top:100px}#danmaku span{font-size:17px}#dlgChat{right:8px;width:calc(100vw - 16px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="netBar" hidden></div>
+
+<!-- 首頁 -->
+<section id="home">
+ <div class="corner l"><a class="ib tb" href="../" aria-label="回到遊戲庫" title="回到遊戲庫" style="border:0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg></a></div>
+ <div class="homebox">
+  <div class="brand">
+   <div class="hero" id="heroTiles"></div>
+   <h1>砌磚坊</h1>
+   <p>從磚窯挑出同色的磚，排上備料架，再一塊塊砌上自己的牆。連得越長，分數越高。</p>
+   <p class="mute" style="margin-top:6px">2–4 人・砌磚計分・約 30–45 分鐘</p>
+  </div>
+  <div class="homeform">
+   <label for="myName">你的名字</label>
+   <input id="myName" maxlength="12" autocomplete="nickname" placeholder="輸入名字">
+   <button class="primary" id="btnInvited" hidden></button>
+   <button id="btnHost">建立房間</button>
+   <div class="joinrow"><input id="joinCode" maxlength="4" placeholder="房間代碼" aria-label="房間代碼" autocomplete="off"><button id="btnJoin">加入</button></div>
+   <div id="homeMsg" role="alert"></div>
+   <button id="btnRulesHome">玩法說明</button>
+  </div>
+ </div>
+ <div class="build"><span id="buildTag"></span><button class="ib" id="btnChanges" aria-label="更新紀錄" title="更新紀錄"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8.2M3.5 3.5v4.7h4.7M12 7.5V12l3 2"/></svg></button></div>
+</section>
+
+<!-- 等待室 -->
+<section id="lobby" hidden>
+ <div class="corner l"><button class="ib" id="btnLobbyLeave" aria-label="離開房間" title="離開房間"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/></svg></button></div>
+ <div class="corner r">
+  <button class="tb" id="btnLobbyRules"><span class="w">玩法說明</span></button>
+  <button class="tb chatBtn" aria-label="聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="w">聊天</span><b class="dot" hidden></b></button>
+  <button class="ib" id="btnLobbyConn" aria-label="連線資訊" title="連線資訊"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/></svg></button>
+ </div>
+ <div class="lobbybox">
+  <div class="share">
+   <button id="qrBox" aria-label="點一下複製邀請連結" title="點一下複製邀請連結"></button>
+   <div><div class="code"><span id="lobbyCode">····</span><button class="ib" id="btnCopyCode" aria-label="複製房間代碼" title="複製房間代碼"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg></button></div>
+   <div class="mute">掃描 QR 碼或輸入代碼加入・點 QR 碼複製連結</div></div>
+  </div>
+  <ul id="lobbySeats"></ul>
+  <div class="seg" id="variantSeg" role="group" aria-label="牆面">
+   <button data-variant="std">標準牆<small>牆上印好顏色位置</small></button>
+   <button data-variant="free">空白牆（進階）<small>自己決定砌在哪一格</small></button>
+  </div>
+  <button id="btnAddAI">加入電腦</button>
+  <button class="primary" id="btnStart">開始遊戲</button>
+  <div id="lobbyNote"></div>
+ </div>
+</section>
+
+<!-- 遊戲 -->
+<section id="game" hidden>
+ <header>
+  <div id="meBox"></div>
+  <div id="status"></div>
+  <div class="tbBtns">
+   <button class="tb" id="btnRules" aria-label="規則"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.01"/></svg><span class="w">規則</span></button>
+   <button class="tb chatBtn" aria-label="聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="w">聊天</span><b class="dot" hidden></b></button>
+   <button class="tb" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span class="w">設定</span></button>
+  </div>
+ </header>
+ <div id="main">
+  <div style="display:grid;gap:12px">
+   <div id="market">
+    <h3><span>磚窯</span><span id="bagInfo"></span></h3>
+    <div id="kilns"></div>
+    <h3><span>中央料堆</span><span></span></h3>
+    <div id="center"></div>
+   </div>
+   <div id="sumBox" hidden></div>
+  </div>
+  <div id="mine">
+   <div id="prompt"></div>
+   <div id="myBoard"></div>
+  </div>
+ </div>
+ <div id="main2" style="max-width:1100px;margin:12px auto 0;padding:0 14px"><div id="others"></div></div>
+ <details id="logBox"><summary>遊戲紀錄</summary><ul id="log"></ul></details>
+</section>
+
+<!-- 規則 -->
+<dialog id="dlgRules" aria-labelledby="rulesTitle">
+ <h2 id="rulesTitle">砌磚坊 玩法說明</h2>
+ <dl>
+  <div><dt>配件</dt><dd>五種顏色的磚（赤、青、金、白、墨）各 20 塊，放進料袋。每人一塊牆板：左邊是 5 排<b>備料架</b>（由上而下 1–5 格），右邊是 5×5 的<b>牆面</b>，下面是<b>碎磚區</b>（扣分）。</dd></div>
+  <div><dt>準備</dt><dd>磚窯數量：2 人 5 座、3 人 7 座、4 人 9 座。每座磚窯從料袋抽 4 塊磚。<b>領班牌</b>放在中央料堆。</dd></div>
+  <div><dt>① 挑磚</dt><dd>從起始玩家開始輪流，每次二選一：<br>・選一座磚窯，拿走上面<b>某一種顏色的全部磚</b>，其餘的磚推到中央料堆。<br>・從中央料堆拿走<b>某一種顏色的全部磚</b>。這回合第一個從中央拿的人，也要拿走領班牌放進自己的碎磚區（下回合由他先開始，但這回合會扣分）。<br>所有磚窯和中央都拿光，這回合的挑磚就結束。</dd></div>
+  <div><dt>放上備料架</dt><dd>拿到的磚要全部放進<b>同一排</b>備料架。每一排只能放一種顏色；如果牆面那一排已經砌過這個顏色，就不能再放。放不下的磚掉進碎磚區。也可以直接全部放進碎磚區。</dd></div>
+  <div><dt>② 砌牆計分</dt><dd>大家由上到下檢查備料架：<b>填滿的那一排</b>拿 1 塊砌上牆面同一排（標準牆砌在印好的顏色位置），其餘的磚收進廢料箱；沒填滿的排留到下一回合。<br>剛砌上的磚：旁邊沒有磚得 <b>1 分</b>；有相連的話，橫向連了幾塊（含自己）加幾分、直向連了幾塊加幾分。</dd></div>
+  <div><dt>碎磚扣分</dt><dd>碎磚區的每一格依序扣分（領班牌也算一格）：<table><tr><th>第 1–2 格</th><th>第 3–5 格</th><th>第 6–7 格</th></tr><tr><td>−1</td><td>−2</td><td>−3</td></tr></table><span class="mute">碎磚區只有 7 格，再多的磚直接收進廢料箱，不再扣分。分數最低是 0 分。</span></dd></div>
+  <div><dt>③ 下一回合</dt><dd>磚窯再各補 4 塊磚，由拿到領班牌的人先開始。料袋不夠時，把廢料箱的磚倒回料袋繼續抽。</dd></div>
+  <div><dt>遊戲結束</dt><dd>只要有人砌滿牆面的任一<b>橫排</b>，那一回合結束後遊戲就結束。額外加分：每個完整橫排 <b>+2</b>、每個完整直排 <b>+7</b>、同一顏色 5 塊都砌上牆 <b>+10</b>。總分最高的人獲勝；同分時比完整橫排多的人。</dd></div>
+  <div><dt>空白牆（進階）</dt><dd>開房時可以選。牆面沒有印顏色，砌牆時自己決定砌在那一排的哪一格，但同一直排、同一橫排都不能出現重複顏色。如果填滿的那一排找不到可以砌的格子，那排的磚全部掉進碎磚區。</dd></div>
+ </dl>
+ <div class="row"><button class="primary" data-close>關閉</button></div>
+</dialog>
+
+<!-- 設定：2.5 秒後自動關閉 -->
+<dialog id="dlgSet" style="position:fixed">
+ <h2>設定</h2>
+ <div class="opts">
+  <button id="btnConn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/></svg>連線資訊</button>
+  <button id="btnSound" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLbl">提示音效：開</span></button>
+  <button id="btnEndGame"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/></svg>結束遊戲，回到房間</button>
+  <button class="danger" id="btnLeave"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/></svg>離開房間</button>
+ </div>
+ <div class="row"><span class="mute" style="margin-right:auto;align-self:center;font-size:13px" id="setBuild"></span><button class="primary" data-close>關閉</button></div>
+</dialog>
+
+<dialog id="dlgConn"><h2>連線資訊</h2><div id="connBody"></div><div class="row"><button class="primary" data-close>關閉</button></div></dialog>
+<dialog id="dlgAsk"><h2 id="askTitle"></h2><p id="askText"></p><div class="row"><button class="primary" id="askNo"></button><button class="danger" id="askYes"></button></div></dialog>
+<dialog id="dlgChanges"><h2>更新紀錄</h2><ol class="timeline" id="changeList"></ol><div class="row"><button class="primary" data-close>關閉</button></div></dialog>
+<dialog id="dlgEnd" aria-labelledby="endTitle"><div class="winner" id="endWinner"></div><table id="endTable"></table><p class="mute" style="font-size:13px;margin:8px 0 0">額外加分：完整橫排每個 +2、直排每個 +7、同色 5 塊 +10。同分時比完整橫排多的人。</p><div class="row"><button id="btnEndLook">看牆面</button><button id="btnEndLeave">離開房間</button><button class="primary" id="btnAgain">再玩一局</button></div></dialog>
+
+<dialog id="dlgChat" aria-labelledby="chatTitle">
+ <div class="chd"><h2 id="chatTitle">聊天</h2><button type="button" class="ib" id="btnCloseChat" aria-label="關閉聊天"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <ul id="chatList" aria-live="polite"></ul>
+ <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="60" placeholder="說點什麼…" aria-label="聊天訊息" enterkeyhint="send"><button type="submit" class="primary">送出</button></form>
+ <label id="chatOpts"><input type="checkbox" id="chatDanmaku"> 顯示彈幕（訊息從右邊飄到左邊）</label>
+</dialog>
+<div id="danmaku" aria-hidden="true"></div>
+
+<script src="../tripo/vendor/peerjs.min.js"></script>
+<script type="module">
+import qrcode from '../tripo/vendor/qrcode.js';
+
+const BUILD = '2026.12.24-a';
+const CHANGELOG = [
+  ['2026-12-24', '砌磚坊上線：2–4 人線上砌磚，有電腦玩家、空白牆進階規則、聊天和彈幕'],
+];
+const TEST = new URLSearchParams(location.search).has('fast');
+const AI_MS = TEST ? 30 : 1000, AWAY_MS = TEST ? 400 : 15000;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
+const COLORS = ['#5865f2', '#3ba55d', '#eb459e', '#faa61a', '#ed4245', '#1abc9c', '#9b59b6', '#e67e22', '#3498db', '#7f8c8d'];
+const colorOf = s => COLORS[[...String(s)].reduce((a, c) => a + c.codePointAt(0), 0) % COLORS.length];
+const firstChar = s => [...String(s || '?')][0];
+const store = {
+  get(k) { try { return localStorage.getItem('brick-' + k) ?? ''; } catch { return ''; } },
+  set(k, v) { try { localStorage.setItem('brick-' + k, v); } catch {} },
+};
+// 每個分頁一把自己的鑰匙：重新整理還是同一個人，同一台電腦開兩個分頁就是兩個人
+let myKey = ''; try { myKey = sessionStorage.getItem('brick-key') || ''; } catch {}
+if (!myKey) { myKey = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); try { sessionStorage.setItem('brick-key', myKey); } catch {} }
+
+// ====== 規則資料 ======
+const BRICK = [{ n: '赤磚', g: '赤' }, { n: '青磚', g: '青' }, { n: '金磚', g: '金' }, { n: '白磚', g: '白' }, { n: '墨磚', g: '墨' }];
+const STD = (r, c) => (c - r + 5) % 5;          // 標準牆：第 r 排第 c 格印的顏色
+const stdCol = (r, color) => (color + r) % 5;   // 標準牆：顏色在第 r 排的位置
+const FLOOR = [-1, -1, -2, -2, -2, -3, -3];
+const MIN = 2, MAX = 4, PER = 20;
+const kilnCount = n => 2 * n + 1;
+
+// ====== 圖示 ======
+const ICON = {
+  bot: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f2c94c" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+};
+const tile = c => c === 'F' ? '<i class="t f" title="領班牌">領</i>' : `<i class="t c${c}" title="${BRICK[c].n}">${BRICK[c].g}</i>`;
+const avatar = (name, pid, ai) => ai ? `<span class="lav ai">${ICON.bot}</span>` : `<span class="lav" style="background:${colorOf(pid || name)}">${esc(firstChar(name))}</span>`;
+
+// ====== 規則判斷（房主和畫面都用同一套）======
+function canLine(p, r, c) {
+  const L = p.lines[r];
+  if (L.n >= r + 1) return false;
+  if (L.n > 0 && L.c !== c) return false;
+  if (p.wall[r].includes(c)) return false;
+  return true;
+}
+function freeCols(p, r, c) { // 空白牆：這排可以砌的格子
+  const out = [];
+  for (let col = 0; col < 5; col++) if (p.wall[r][col] == null && !p.wall.some(row => row[col] === c)) out.push(col);
+  return out;
+}
+function adjScore(wall, r, c) {
+  let h = 1, v = 1;
+  for (let x = c - 1; x >= 0 && wall[r][x] != null; x--) h++;
+  for (let x = c + 1; x < 5 && wall[r][x] != null; x++) h++;
+  for (let y = r - 1; y >= 0 && wall[y][c] != null; y--) v++;
+  for (let y = r + 1; y < 5 && wall[y][c] != null; y++) v++;
+  if (h > 1 && v > 1) return h + v;
+  return h > 1 ? h : v > 1 ? v : 1;
+}
+const penAt = i => i < 7 ? FLOOR[i] : 0;
+const floorPen = n => { let s = 0; for (let i = 0; i < Math.min(n, 7); i++) s += FLOOR[i]; return s; };
+function bonusOf(p) {
+  const rows = p.wall.filter(r => r.every(x => x != null)).length;
+  let cols = 0; for (let c = 0; c < 5; c++) if (p.wall.every(r => r[c] != null)) cols++;
+  let colors = 0; for (let k = 0; k < 5; k++) if (p.wall.flat().filter(x => x === k).length === 5) colors++;
+  return { rows, cols, colors, pts: rows * 2 + cols * 7 + colors * 10 };
+}
+
+// ====== 房主這邊的整局狀態（只有房主的瀏覽器有完整資料）======
+let G = null;
+const P = s => G.players[s];
+function log(text, imp = false) { G.logN = (G.logN || 0) + 1; G.log.push({ t: text, imp }); if (G.log.length > 300) G.log.shift(); }
+const rid = () => Math.random().toString(36).slice(2, 8);
+function newLobby(code) {
+  G = { phase: 'lobby', code, variant: 'std', players: [{ key: myKey, pid: rid(), name: myName(), ai: false, online: true }], log: [] };
+}
+
+function startGame() {
+  const ps = G.players.filter(p => p.ai || p.online);
+  if (ps.length < MIN || ps.length > MAX) return;
+  const n = ps.length, seats = shuffle(ps.slice());
+  const bag = shuffle(Array.from({ length: 5 * PER }, (_, i) => i % 5));
+  G = {
+    phase: 'pick', code: G.code, variant: G.variant || 'std', n, round: 0, moveN: 0,
+    players: seats.map(p => ({ key: p.key, pid: p.pid, name: p.name, ai: p.ai, online: p.online, score: 0,
+      lines: Array.from({ length: 5 }, () => ({ c: null, n: 0 })), wall: Array.from({ length: 5 }, () => Array(5).fill(null)), floor: [] })),
+    bag, lid: [], kilns: [], center: [], centerF: true, first: Math.floor(Math.random() * n), turn: 0,
+    log: [], last: null, result: null, newTiles: [],
+  };
+  log(`抽籤決定座位：${G.players.map(p => p.name).join(' → ')}`);
+  log(`${n} 人局，${kilnCount(n)} 座磚窯・${G.variant === 'free' ? '空白牆（進階）' : '標準牆'}`);
+  newRound();
+}
+function draw() {
+  if (!G.bag.length && G.lid.length) { G.bag = shuffle(G.lid); G.lid = []; log('料袋空了，把廢料箱的磚倒回料袋'); }
+  return G.bag.length ? G.bag.pop() : null;
+}
+function newRound() {
+  G.round++;
+  G.kilns = Array.from({ length: kilnCount(G.n) }, () => { const k = []; for (let i = 0; i < 4; i++) { const t = draw(); if (t != null) k.push(t); } return k; });
+  G.center = []; G.centerF = true; G.turn = G.first; G.phase = 'pick'; G.moveN++;
+  if (G.kilns.every(k => !k.length)) { log('料袋和廢料箱都沒有磚了，遊戲提前結束', true); return finishGame(); }
+  log(`── 第 ${G.round} 回合，由 ${P(G.first).name} 先挑 ──`, true);
+  wake();
+}
+function addFloor(p, x) {
+  if (p.floor.length < 7) p.floor.push(x);
+  else if (x === 'F') { const t = p.floor.pop(); if (t !== 'F') G.lid.push(t); p.floor.push('F'); }
+  else G.lid.push(x);
+}
+const marketEmpty = () => G.kilns.every(k => !k.length) && !G.center.length;
+
+function actor() {
+  if (!G) return null;
+  if (G.phase === 'pick') return G.turn;
+  if (G.phase === 'tile') return G.tq.s;
+  return null;
+}
+// 所有動作都從這裡進來（房主自己、加入的人、電腦都一樣）
+function doAct(s, a) {
+  if (!G || !a || typeof a !== 'object' || actor() !== s) return;
+  const p = P(s);
+  if (G.phase === 'pick' && a.t === 'pick') {
+    const src = Number(a.src), c = Number(a.c), line = Number(a.line);
+    if (!(c >= 0 && c < 5) || !(line >= 0 && line <= 5) || !Number.isInteger(src)) return;
+    const pile = src < 0 ? G.center : G.kilns[src];
+    if (!pile || !pile.includes(c)) return;
+    if (line < 5 && !canLine(p, line, c)) return;
+    const got = pile.filter(x => x === c).length;
+    let firstTake = false;
+    if (src < 0) {
+      G.center = G.center.filter(x => x !== c);
+      if (G.centerF) { G.centerF = false; G.first = s; firstTake = true; addFloor(p, 'F'); }
+    } else {
+      G.center.push(...pile.filter(x => x !== c)); G.kilns[src] = [];
+    }
+    let over = got;
+    if (line < 5) { const L = p.lines[line], put = Math.min(got, line + 1 - L.n); L.c = c; L.n += put; over = got - put; }
+    for (let i = 0; i < over; i++) addFloor(p, c);
+    log(`${p.name} 從${src < 0 ? '中央料堆' : `第 ${src + 1} 座磚窯`}拿了 ${got} 塊${BRICK[c].n}，${line < 5 ? `放上第 ${line + 1} 排${over ? `（${over} 塊掉進碎磚區）` : ''}` : '全部放進碎磚區'}${firstTake ? '，並拿走領班牌' : ''}`);
+    G.moveN++;
+    if (marketEmpty()) return endPicking();
+    G.turn = (s + 1) % G.n;
+    return wake();
+  }
+  if (G.phase === 'tile' && a.t === 'tile') {
+    const { r } = G.tq, col = Number(a.col), c = p.lines[r].c;
+    if (!freeCols(p, r, c).includes(col)) return;
+    placeTile(s, r, col);
+    G.tq.r++; G.moveN++;
+    return runTiling();
+  }
+}
+
+// ====== 砌牆計分 ======
+function endPicking() {
+  log(`第 ${G.round} 回合挑磚結束，開始砌牆`, true);
+  G.last = G.players.map(() => ({ gain: 0, pen: 0, placed: [] }));
+  G.newTiles = [];
+  G.tq = { s: 0, r: 0 };
+  runTiling();
+}
+function runTiling() {
+  while (G.tq.s < G.n) {
+    const s = G.tq.s, p = P(s);
+    while (G.tq.r < 5) {
+      const r = G.tq.r, L = p.lines[r];
+      if (L.n === r + 1) {
+        if (G.variant === 'std') placeTile(s, r, stdCol(r, L.c));
+        else {
+          const cols = freeCols(p, r, L.c);
+          if (!cols.length) { log(`${p.name} 第 ${r + 1} 排的${BRICK[L.c].n}找不到可以砌的格子，全部掉進碎磚區`); for (let i = 0; i < L.n; i++) addFloor(p, L.c); p.lines[r] = { c: null, n: 0 }; }
+          else if (cols.length === 1) placeTile(s, r, cols[0]);
+          else { G.phase = 'tile'; return wake(); } // 等這位玩家選格子
+        }
+      }
+      G.tq.r++;
+    }
+    G.tq.s++; G.tq.r = 0;
+  }
+  finishRound();
+}
+function placeTile(s, r, col) {
+  const p = P(s), c = p.lines[r].c;
+  p.wall[r][col] = c;
+  const gain = adjScore(p.wall, r, col);
+  p.score += gain; G.last[s].gain += gain; G.last[s].placed.push([r, col]); G.newTiles.push([s, r, col]);
+  for (let i = 0; i < r; i++) G.lid.push(c);
+  p.lines[r] = { c: null, n: 0 };
+  log(`${p.name} 把${BRICK[c].n}砌上第 ${r + 1} 排，+${gain} 分`);
+}
+function finishRound() {
+  G.players.forEach((p, s) => {
+    const pen = floorPen(p.floor.length);
+    if (pen) { p.score = Math.max(0, p.score + pen); log(`${p.name} 碎磚區 ${p.floor.length} 格，${pen} 分`); }
+    G.last[s].pen = pen;
+    p.floor.forEach(x => x !== 'F' && G.lid.push(x)); p.floor = [];
+  });
+  G.lastRound = G.round;
+  G.phase = 'pick'; G.tq = null;
+  const done = G.players.filter(p => p.wall.some(r => r.every(x => x != null)));
+  if (done.length) { log(`${done.map(p => p.name).join('、')} 砌滿了一整個橫排，遊戲結束！`, true); return finishGame(); }
+  newRound();
+}
+function finishGame() {
+  G.result = G.players.map((p, s) => { const b = bonusOf(p); return { s, base: p.score, ...b, total: p.score + b.pts }; });
+  G.result.forEach(r => { P(r.s).score = r.total; });
+  G.result.sort((a, b) => b.total - a.total || b.rows - a.rows);
+  const top = G.result[0], win = G.result.filter(r => r.total === top.total && r.rows === top.rows);
+  G.winners = win.map(r => r.s);
+  G.phase = 'over'; G.turn = null; G.moveN++;
+  log(`${win.map(r => P(r.s).name).join('、')} 以 ${top.total} 分獲勝！`, true);
+  wake();
+}
+
+// ====== 電腦玩家 ======
+function lateness() { return Math.max(...G.players.map(p => Math.max(...p.wall.map(r => r.filter(x => x != null).length)))); }
+function bestFreeCol(p, r, c) { let best = null, bv = -1; for (const col of freeCols(p, r, c)) { const v = adjScore(p.wall, r, col) + Math.random() * .3; if (v > bv) { bv = v; best = col; } } return best; }
+function moveValue(p, src, c, line, late) {
+  const pile = src < 0 ? G.center : G.kilns[src], got = pile.filter(x => x === c).length;
+  const takesF = src < 0 && G.centerF;
+  let fl = p.floor.length, v = 0;
+  if (takesF) { v += penAt(fl) + 0.6; fl++; }
+  let over = got;
+  if (line < 5) {
+    const L = p.lines[line], cap = line + 1 - L.n, put = Math.min(got, cap); over = got - put;
+    if (put === cap) {
+      const col = G.variant === 'std' ? stdCol(line, c) : bestFreeCol(p, line, c);
+      if (col == null) v -= line + 1;
+      else {
+        const w = p.wall.map(r => r.slice()); w[line][col] = c;
+        v += adjScore(w, line, col) + 1.2;
+        if (w[line].every(x => x != null)) v += 2;
+        if (w.every(r => r[col] != null)) v += 5;
+        v += w.flat().filter(x => x === c).length * .35;
+      }
+    } else {
+      v += put * .55 - (cap - put) * (late >= 3 ? .5 : .12);
+      if (L.n === 0) v -= line * .08;
+    }
+  } else v -= .4;
+  for (let i = 0; i < over; i++) v += penAt(fl + i);
+  return v + Math.random() * .25;
+}
+function botMove(s) {
+  const p = P(s), late = lateness();
+  let best = null, bv = -Infinity;
+  const srcs = [-1, ...G.kilns.map((_, i) => i)];
+  for (const src of srcs) {
+    const pile = src < 0 ? G.center : G.kilns[src];
+    for (const c of new Set(pile)) for (let line = 0; line <= 5; line++) {
+      if (line < 5 && !canLine(p, line, c)) continue;
+      const v = moveValue(p, src, c, line, late);
+      if (v > bv) { bv = v; best = { t: 'pick', src, c, line }; }
+    }
+  }
+  return best;
+}
+function botAct(s) {
+  if (!G) return;
+  if (G.phase === 'pick') { const m = botMove(s); if (m) doAct(s, m); return; }
+  if (G.phase === 'tile') { const p = P(s), r = G.tq.r; doAct(s, { t: 'tile', col: bestFreeCol(p, r, p.lines[r].c) }); }
+}
+let aiTimer = 0;
+function schedule() {
+  clearTimeout(aiTimer);
+  if (!G || G.phase === 'lobby' || G.phase === 'over') return;
+  const s = actor(); if (s == null) return;
+  const p = P(s), key = G.moveN;
+  if (p.ai) aiTimer = setTimeout(() => G.moveN === key && actor() === s && botAct(s), AI_MS);
+  else if (!p.online) aiTimer = setTimeout(() => { if (G.moveN === key && actor() === s && !P(s).online) { log(`${p.name} 不在線上，先由電腦代為決定`); botAct(s); } }, AWAY_MS);
+}
+
+// ====== 每個人看到的畫面資料（這款沒有秘密，只是不送料袋內容）======
+function viewFor(s) {
+  const base = { phase: G.phase, code: G.code, you: s, variant: G.variant || 'std' };
+  if (G.phase === 'lobby') return { ...base, players: G.players.map(p => ({ name: p.name, pid: p.pid, ai: p.ai, online: p.online })) };
+  const v = {
+    ...base, round: G.round, n: G.n, moveN: G.moveN, kilns: G.kilns, center: G.center, centerF: G.centerF, first: G.first, turn: G.turn,
+    bag: G.bag.length, lid: G.lid.length, actor: actor(), last: G.last, lastRound: G.lastRound || 0, newTiles: G.newTiles || [],
+    result: G.result, winners: G.winners || [], log: G.log.slice(-120), logN: G.logN || 0,
+    players: G.players.map(p => ({ name: p.name, pid: p.pid, ai: p.ai, online: p.online, score: p.score, lines: p.lines, wall: p.wall, floor: p.floor })),
+  };
+  if (actor() === s) {
+    if (G.phase === 'pick') v.wait = { t: 'pick' };
+    if (G.phase === 'tile') { const r = G.tq.r, c = P(s).lines[r].c; v.wait = { t: 'tile', row: r, c, choices: freeCols(P(s), r, c) }; }
+  }
+  return v;
+}
+
+// 房主每次狀態改變：存檔、送畫面給每個人、安排電腦
+function wake() {
+  if (net.role !== 'host') return;
+  saveHost();
+  schedule();
+  queueBroadcast();
+}
+let bcQ = false;
+function queueBroadcast() {
+  if (bcQ) return; bcQ = true;
+  queueMicrotask(() => {
+    bcQ = false;
+    for (const [pid, c] of net.conns) {
+      const s = G.players.findIndex(p => p.pid === pid);
+      if (s >= 0 && c.open) try { c.send({ type: 'view', v: viewFor(s) }); } catch {}
+    }
+    show(viewFor(G.players.findIndex(p => p.key === myKey)));
+  });
+}
+function saveHost() { try { localStorage.setItem('brick-host', JSON.stringify({ code: net.code, key: myKey, G, chat: chat.list, at: Date.now() })); } catch {} }
+
+// ====== 聯機（PeerJS，房主的瀏覽器當裁判）======
+const PREFIX = 'fkly-brick-';
+const PEER_ERR = {
+  'peer-unavailable': '找不到這個房間，檢查代碼是否正確，或房主是不是還開著網頁',
+  'network': '連不上配對伺服器，檢查網路後再試一次',
+  'server-error': '配對伺服器暫時有問題，等一下再試',
+  'browser-incompatible': '這個瀏覽器不支援聯機，換 Chrome、Safari 或 Edge 試試',
+};
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+let net = { role: null };
+let V = null; // 自己目前看到的畫面資料
+function netReset() {
+  try { net.peer?.destroy(); } catch {}
+  clearTimeout(aiTimer); clearTimeout(net.retry);
+  net = { role: null }; V = null; G = null;
+  chatReset();
+  netBar('');
+}
+function netBar(t) { $('#netBar').textContent = t; $('#netBar').hidden = !t; }
+const inviteLink = () => location.origin + location.pathname + '#' + net.code;
+
+function hostRoom(saved) {
+  netReset(); saveName();
+  net = { role: 'host', conns: new Map(), code: saved?.code || newCode() };
+  if (saved) { G = saved.G; G.players.forEach(p => { if (!p.ai && p.key !== myKey) p.online = false; }); (saved.chat || []).forEach(m => chatAdd(m, false)); }
+  else newLobby(net.code);
+  history.replaceState(null, '', '#' + net.code);
+  let tries = 0;
+  const open = () => {
+    const peer = new Peer(PREFIX + net.code); net.peer = peer;
+    peer.on('open', () => { netBar(''); wake(); });
+    peer.on('connection', conn => {
+      conn.on('data', d => hostData(conn, d));
+      conn.on('close', () => hostDrop(conn));
+      conn.on('error', () => hostDrop(conn));
+    });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') {
+        try { peer.destroy(); } catch {}
+        if (!saved && tries < 5) { net.code = newCode(); G.code = net.code; history.replaceState(null, '', '#' + net.code); tries++; return open(); }
+        if (saved && tries++ < 30) { netBar('正在重新開啟房間…'); net.retry = setTimeout(open, 3000); return; }
+      }
+      if (e.type === 'peer-unavailable') return;
+      toast(PEER_ERR[e.type] || '連線出了問題：' + e.type);
+    });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+  };
+  open();
+  wake();
+}
+function hostData(conn, d) {
+  if (!d || typeof d !== 'object' || net.role !== 'host') return;
+  if (d.type === 'hello') {
+    const key = String(d.key || '').slice(0, 64), name = cleanName(d.name) || '玩家';
+    if (key.length < 8) return;
+    let p = G.players.find(x => x.key === key);
+    if (!p && G.phase === 'lobby') {
+      if (G.players.length >= MAX) {
+        const bot = G.players.findLastIndex(x => x.ai);
+        const away = bot >= 0 ? bot : G.players.findIndex(x => !x.online && x.key !== myKey);
+        if (away < 0) { conn.send({ type: 'reject', why: `房間已滿（最多 ${MAX} 人）` }); setTimeout(() => conn.close(), 300); return; }
+        G.players.splice(away, 1);
+      }
+      p = { key, pid: rid(), name, ai: false, online: true };
+      G.players.push(p);
+    } else if (!p) {
+      // 遊戲中：同名而且離線的人可以回來接手
+      p = G.players.find(x => !x.ai && !x.online && x.name === name);
+      if (!p) { conn.send({ type: 'reject', why: '遊戲已經開始了' }); setTimeout(() => conn.close(), 300); return; }
+      p.key = key;
+    }
+    if (G.phase === 'lobby') p.name = name;
+    const old = net.conns.get(p.pid); if (old && old !== conn) try { old.close(); } catch {}
+    p.online = true; conn.pid = p.pid; net.conns.set(p.pid, conn);
+    if (G.phase !== 'lobby') log(`${p.name} 連線了`);
+    conn.send({ type: 'chatlog', list: chat.list });
+    wake();
+    return;
+  }
+  const s = G.players.findIndex(x => x.pid === conn.pid && net.conns.get(x.pid) === conn);
+  if (s < 0) return;
+  if (d.type === 'act') return doAct(s, d.a);
+  if (d.type === 'chat') {
+    const now = Date.now(); if (now - (conn.chatAt || 0) < 600) return; conn.chatAt = now;
+    return hostChat(s, d.text);
+  }
+  if (d.type === 'rename' && G.phase === 'lobby') { P(s).name = cleanName(d.name) || P(s).name; wake(); }
+}
+function hostDrop(conn) {
+  if (net.role !== 'host' || !conn.pid || net.conns.get(conn.pid) !== conn) return;
+  net.conns.delete(conn.pid);
+  const i = G.players.findIndex(p => p.pid === conn.pid); if (i < 0) return;
+  if (G.phase === 'lobby') G.players.splice(i, 1);
+  else { P(i).online = false; log(`${P(i).name} 斷線了（用同一個名字重新加入可以接手）`); }
+  wake();
+}
+
+function joinRoom(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^[A-Z0-9]{4}$/.test(code)) { homeMsg('房間代碼是 4 個英文字母或數字'); $('#joinCode').focus(); return; }
+  netReset(); saveName();
+  net = { role: 'client', code, joined: false };
+  history.replaceState(null, '', '#' + code);
+  homeMsg('連線中…', false);
+  const peer = new Peer(); net.peer = peer;
+  const timer = setTimeout(() => { if (!net.joined && net.role === 'client') { homeMsg('連不上房間，確認房主還開著網頁，再試一次'); netReset(); } }, 15000);
+  peer.on('error', e => {
+    if (net.role !== 'client') return;
+    if (!net.joined) { clearTimeout(timer); homeMsg(PEER_ERR[e.type] || '連線出了問題：' + e.type); netReset(); }
+    else if (e.type === 'peer-unavailable') { net.retry = setTimeout(connect, 3000); }
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+  const connect = () => {
+    if (net.role !== 'client' || net.peer !== peer) return;
+    if (peer.disconnected) try { peer.reconnect(); } catch {}
+    const conn = peer.connect(PREFIX + code, { reliable: true }); net.host = conn;
+    conn.on('open', () => { clearTimeout(timer); conn.send({ type: 'hello', key: myKey, name: myName() }); });
+    conn.on('data', clientData);
+    conn.on('close', () => {
+      if (net.role !== 'client' || net.host !== conn) return;
+      netBar('跟房主的連線中斷了，正在重新連線…');
+      clearTimeout(net.retry); net.retry = setTimeout(connect, 2500);
+    });
+  };
+  peer.on('open', connect);
+}
+function clientData(d) {
+  if (!d || typeof d !== 'object' || net.role !== 'client') return;
+  if (d.type === 'reject') { const why = String(d.why || '無法加入').slice(0, 40); netReset(); history.replaceState(null, '', location.pathname + location.search); showScreen('home'); homeMsg(why); return; }
+  if (d.type === 'view' && d.v) { net.joined = true; netBar(''); homeMsg('', false); show(d.v); return; }
+  if (d.type === 'chat') return chatAdd(d.m);
+  if (d.type === 'chatlog' && Array.isArray(d.list)) { chat.list = []; d.list.slice(-100).forEach(m => chatAdd(m, false)); chat.unread = 0; renderChat(); }
+}
+function send(a) {
+  if (net.role === 'host') doAct(G.players.findIndex(p => p.key === myKey), a);
+  else if (net.host?.open) net.host.send({ type: 'act', a });
+}
+
+// ====== 畫面 ======
+function showScreen(id) { for (const k of ['home', 'lobby', 'game']) $('#' + k).hidden = k !== id; }
+function myName() { return cleanName($('#myName').value) || '玩家'; }
+function saveName() { store.set('name', myName()); }
+function homeMsg(t, bad = true) { $('#homeMsg').textContent = t; $('#homeMsg').style.color = bad ? 'var(--bad)' : 'var(--mute)'; }
+
+let sel = null, lastKey = '', lastLog = -1, lastSum = 0, endSeen = false;
+function show(v) {
+  const prev = V; V = v;
+  if (v.phase === 'lobby') { lastLog = -1; endSeen = false; $('#dlgEnd').close(); showScreen('lobby'); return renderLobby(); }
+  showScreen('game');
+  const key = [v.phase, v.moveN, v.actor, v.wait?.t].join('|');
+  if (key !== lastKey) { sel = null; if (v.wait && prev && prev.actor !== v.you) { chime(); toast(v.wait.t === 'tile' ? '選一格把磚砌上牆' : '輪到你挑磚了'); } lastKey = key; }
+  const fresh = lastLog >= 0 ? v.logN - lastLog : 0;
+  if (fresh > 0) v.log.slice(-Math.min(fresh, v.log.length)).filter(x => x.imp).slice(-2).forEach(x => toast(x.t));
+  lastLog = v.logN;
+  renderGame();
+  if (v.last && v.lastRound !== lastSum && v.phase !== 'over') { lastSum = v.lastRound; const me = v.last[v.you]; if (me && prev) toast(`第 ${v.lastRound} 回合：你砌牆 +${me.gain}${me.pen ? `，碎磚 ${me.pen}` : ''}`); }
+  if (v.phase === 'over' && !endSeen) { endSeen = true; showEnd(); }
+  if (v.phase !== 'over' && $('#dlgEnd').open) $('#dlgEnd').close();
+}
+
+function renderLobby() {
+  const v = V, host = net.role === 'host';
+  if ($('#lobbyCode').textContent !== v.code) { $('#lobbyCode').textContent = v.code; drawQR(inviteLink()); }
+  const rows = v.players.map((p, i) => `<li>${avatar(p.name, p.pid, p.ai)}<span class="ln">${esc(p.name)}</span>${i === 0 ? ICON.crown : ''}${i === v.you ? '<span class="tag me">你</span>' : ''}${p.ai ? '<span class="tag">電腦</span>' : ''}` +
+    (i === v.you ? `<button class="ib" data-rename aria-label="改名字">${ICON.pen}</button>` : '') +
+    (host && i !== v.you ? `<button class="ib" data-kick="${i}" aria-label="移除 ${esc(p.name)}">${ICON.x}</button>` : '') + '</li>');
+  for (let i = v.players.length; i < MIN; i++) rows.push('<li class="empty"><span class="lav" style="border:1px dashed var(--line)"></span><span class="ln">空位</span></li>');
+  $('#lobbySeats').innerHTML = rows.join('');
+  document.querySelectorAll('#variantSeg button').forEach(b => { b.classList.toggle('on', b.dataset.variant === v.variant); b.disabled = !host; b.setAttribute('aria-pressed', String(b.dataset.variant === v.variant)); });
+  const n = v.players.length;
+  $('#btnAddAI').hidden = !host; $('#btnAddAI').disabled = n >= MAX;
+  $('#btnStart').hidden = !host; $('#btnStart').disabled = n < MIN || n > MAX;
+  $('#lobbyNote').textContent = host ? (n < MIN ? `至少要 ${MIN} 位玩家才能開始（最多 ${MAX} 位），可以等朋友加入或加入電腦。` : `目前 ${n} 人，${kilnCount(n)} 座磚窯。人到齊後按「開始遊戲」。`) : '等房主開始遊戲…（牆面由房主選）';
+}
+$('#variantSeg').onclick = e => {
+  const b = e.target.closest('[data-variant]'); if (!b || net.role !== 'host' || G.phase !== 'lobby') return;
+  G.variant = b.dataset.variant; wake();
+};
+$('#lobbySeats').onclick = async e => {
+  const k = e.target.closest('[data-kick]'), r = e.target.closest('[data-rename]');
+  if (k && net.role === 'host') {
+    const i = +k.dataset.kick, p = G.players[i]; if (!p || p.key === myKey) return;
+    if (!p.ai && !await ask('移除玩家', `要把 ${p.name} 移出房間嗎？`, '取消', '移除')) return;
+    const c = net.conns.get(p.pid); if (c) { try { c.send({ type: 'reject', why: '你被房主移出房間了' }); } catch {} net.conns.delete(p.pid); setTimeout(() => c.close(), 300); }
+    G.players.splice(i, 1); wake();
+  }
+  if (r) {
+    const name = cleanName(prompt('新的名字（最多 12 個字）', myName()));
+    if (!name) return;
+    $('#myName').value = name; saveName();
+    if (net.role === 'host') { G.players.find(p => p.key === myKey).name = name; wake(); }
+    else net.host?.open && net.host.send({ type: 'rename', name });
+  }
+};
+$('#btnAddAI').onclick = () => {
+  if (net.role !== 'host' || G.phase !== 'lobby' || G.players.length >= MAX) return;
+  const used = new Set(G.players.map(p => p.name)); let k = 1; while (used.has('電腦 ' + k)) k++;
+  G.players.push({ key: 'bot-' + rid(), pid: rid(), name: '電腦 ' + k, ai: true, online: true }); wake();
+};
+$('#btnStart').onclick = () => { if (net.role === 'host' && G.phase === 'lobby') startGame(); };
+
+// 自己這一手可以放哪幾排
+function validLines(v) {
+  if (!sel) return [];
+  const p = v.players[v.you], out = [];
+  for (let r = 0; r < 5; r++) if (canLine(p, r, sel.c)) out.push(r);
+  return out;
+}
+function selCount(v) { if (!sel) return 0; const pile = sel.src < 0 ? v.center : v.kilns[sel.src]; return pile.filter(x => x === sel.c).length; }
+
+function boardHTML(v, s, big) {
+  const p = v.players[s], me = s === v.you, myTurn = v.actor === s;
+  const lines = me && v.wait?.t === 'pick' ? validLines(v) : [];
+  const tileWait = me && v.wait?.t === 'tile' ? v.wait : null;
+  const fresh = new Set((v.newTiles || []).filter(x => x[0] === s).map(x => x[1] + ',' + x[2]));
+  const tags = [];
+  if (me) tags.push('<span class="tag me">你</span>');
+  if (p.ai) tags.push('<span class="tag">電腦</span>');
+  if (!p.online && !p.ai) tags.push('<span class="tag off">離線</span>');
+  if (v.phase === 'pick' && v.first === s && !v.centerF) tags.push('<span class="tag first">領班</span>');
+  if (v.phase === 'pick' && v.centerF && v.first === s) tags.push('<span class="tag first">先手</span>');
+  const lrows = p.lines.map((L, r) => {
+    const can = lines.includes(r), tw = tileWait && tileWait.row === r;
+    const cells = Array.from({ length: r + 1 }, (_, i) => `<span class="slot">${i >= r + 1 - L.n ? tile(L.c) : ''}</span>`).join('');
+    return can ? `<button type="button" class="lrow pick" data-line="${r}" aria-label="放上第 ${r + 1} 排">${cells}</button>`
+      : `<div class="lrow"${tw ? ' style="outline:2px solid var(--turn);outline-offset:2px"' : ''}>${cells}</div>`;
+  }).join('');
+  const wall = p.wall.map((row, r) => row.map((c, col) => {
+    if (c != null) return `<span class="wc${fresh.has(r + ',' + col) ? ' new' : ''}">${tile(c)}</span>`;
+    if (tileWait && tileWait.row === r && tileWait.choices.includes(col)) return `<button type="button" class="wc pick" data-col="${col}" aria-label="砌在第 ${col + 1} 格">${BRICK[tileWait.c].g}</button>`;
+    if (v.variant === 'std') { const k = STD(r, col); return `<span class="wc h c${k}">${BRICK[k].g}</span>`; }
+    return '<span class="wc"></span>';
+  }).join('')).join('');
+  const fl = Array.from({ length: 7 }, (_, i) => `<span class="fs"><span class="slot">${p.floor[i] != null ? tile(p.floor[i]) : ''}</span>${FLOOR[i]}</span>`).join('');
+  const floorPick = me && sel && v.wait?.t === 'pick';
+  const pen = floorPen(p.floor.length);
+  return `<div class="pb${big ? ' big' : ''}${myTurn ? ' turn' : ''}">
+    <div class="pbh">${avatar(p.name, p.pid, p.ai)}<span class="nm">${esc(p.name)}</span>${tags.join('')}<span class="sc">${p.score} 分</span></div>
+    <div class="pbb"><div class="lines">${lrows}</div><div class="wall">${wall}</div></div>
+    ${floorPick ? `<button type="button" class="floor pick" data-line="5" aria-label="全部放進碎磚區">` : '<div class="floor">'}<span class="lbl">碎磚區${pen ? ` ${pen}` : ''}</span>${fl}${floorPick ? '</button>' : '</div>'}
+  </div>`;
+}
+
+function renderGame() {
+  const v = V, me = v.players[v.you], myTurn = v.actor === v.you;
+  $('#meBox').className = myTurn ? 'turn' : '';
+  $('#meBox').innerHTML = `${avatar(me.name, me.pid)}<div><b>${esc(me.name)}</b><small>${me.score} 分</small></div>`;
+  const a = v.actor != null ? v.players[v.actor].name : '';
+  $('#status').textContent = v.phase === 'over' ? '遊戲結束' : `第 ${v.round} 回合・${v.phase === 'tile' ? `${a} 選格子砌牆` : `輪到 ${a} 挑磚`}`;
+  $('#bagInfo').textContent = `料袋 ${v.bag} 塊・廢料箱 ${v.lid} 塊`;
+  // 磚窯和中央
+  const canPick = myTurn && v.wait?.t === 'pick';
+  const pt = (c, src) => canPick ? `<button type="button" class="t c${c} pick${sel && sel.src === src && sel.c === c ? ' sel' : ''}" data-src="${src}" data-c="${c}" aria-label="${src < 0 ? '中央' : `第 ${src + 1} 座磚窯`}的${BRICK[c].n}">${BRICK[c].g}</button>` : tile(c);
+  $('#kilns').innerHTML = v.kilns.map((k, i) => `<div class="kiln${k.length ? '' : ' empty'}"><b>${i + 1}</b>${k.map(c => pt(c, i)).join('')}</div>`).join('');
+  const groups = [0, 1, 2, 3, 4].map(c => v.center.filter(x => x === c)).filter(g => g.length);
+  $('#center').innerHTML = (v.centerF ? tile('F') : '') + (groups.length ? groups.map(g => `<span class="grp">${g.map(c => pt(c, -1)).join('')}</span>`).join('') : (v.centerF ? '' : '<span class="empty">中央沒有磚</span>'));
+  // 提示
+  let prompt = '', acts = '';
+  if (v.phase === 'over') { prompt = `遊戲結束：${v.winners.map(s => esc(v.players[s].name)).join('、')} 獲勝`; acts = '<button class="primary" data-do="result">看結算</button>'; }
+  else if (myTurn && v.wait.t === 'pick') {
+    if (!sel) prompt = '輪到你：點一座磚窯或中央料堆裡的磚（會拿走同色的全部）';
+    else {
+      const n = selCount(v), ok = validLines(v);
+      prompt = `拿 ${n} 塊${BRICK[sel.c].n}${sel.src < 0 && v.centerF ? '（還會拿走領班牌，扣 1 格）' : ''}：點一排黃框的備料架${ok.length ? '' : '（沒有可以放的排，只能放進碎磚區）'}`;
+      acts = `<button data-do="floor">全部放進碎磚區</button><button data-do="cancel">重選</button>`;
+    }
+  } else if (myTurn && v.wait.t === 'tile') prompt = `第 ${v.wait.row + 1} 排的${BRICK[v.wait.c].n}填滿了：點牆上黃框的格子把它砌上去`;
+  else prompt = v.phase === 'tile' ? `等 ${esc(a)} 選格子砌牆…` : `等 ${esc(a)} 挑磚…`;
+  $('#prompt').className = myTurn ? 'turn' : '';
+  $('#prompt').innerHTML = `<span>${prompt}</span>${acts}`;
+  $('#myBoard').innerHTML = boardHTML(v, v.you, true);
+  $('#others').innerHTML = v.players.map((_, i) => i).filter(i => i !== v.you).map(i => boardHTML(v, i, false)).join('');
+  // 上回合結算
+  if (v.last && v.lastRound) {
+    $('#sumBox').hidden = false;
+    $('#sumBox').innerHTML = `<b>第 ${v.lastRound} 回合結算</b><div>${v.players.map((p, i) => `${esc(p.name)}：砌牆 +${v.last[i].gain}${v.last[i].pen ? `、碎磚 ${v.last[i].pen}` : ''}`).join('　')}</div>`;
+  } else $('#sumBox').hidden = true;
+  $('#log').innerHTML = v.log.slice().reverse().map(x => `<li${x.imp ? ' style="color:#fff;font-weight:700"' : ''}>${esc(x.t)}</li>`).join('');
+}
+$('#market').onclick = e => {
+  const b = e.target.closest('[data-src]'); if (!b || !V?.wait || V.wait.t !== 'pick') return;
+  const src = +b.dataset.src, c = +b.dataset.c;
+  sel = sel && sel.src === src && sel.c === c ? null : { src, c };
+  renderGame();
+  if (sel && innerWidth < 980) $('#prompt').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('#mine').onclick = e => {
+  const d = e.target.closest('[data-do]');
+  if (d) { if (d.dataset.do === 'cancel') { sel = null; renderGame(); } if (d.dataset.do === 'result') showEnd(); if (d.dataset.do === 'floor' && sel) { send({ t: 'pick', src: sel.src, c: sel.c, line: 5 }); sel = null; } return; }
+  const l = e.target.closest('[data-line]');
+  if (l && sel && V?.wait?.t === 'pick') { send({ t: 'pick', src: sel.src, c: sel.c, line: +l.dataset.line }); sel = null; return; }
+  const w = e.target.closest('[data-col]');
+  if (w && V?.wait?.t === 'tile') send({ t: 'tile', col: +w.dataset.col });
+};
+
+// 結束畫面
+function showEnd() {
+  const v = V, top = v.result?.[0];
+  if (!top) return;
+  const mine = v.winners.includes(v.you);
+  $('#endWinner').innerHTML = `<div class="big">${v.winners.map(s => esc(v.players[s].name)).join('、')} 獲勝</div><div class="mute">${mine ? '恭喜，你的牆砌得最漂亮！' : '下一局再來挑戰'}</div>`;
+  $('#endTable').innerHTML = `<tr><th>玩家</th><th>牆面</th><th>橫排</th><th>直排</th><th>同色</th><th>總分</th></tr>` +
+    v.result.map(r => { const p = v.players[r.s]; return `<tr class="${v.winners.includes(r.s) ? 'win' : ''}"><td><span class="who">${avatar(p.name, p.pid, p.ai)}${esc(p.name)}${r.s === v.you ? ' <span class="tag me">你</span>' : ''}</span></td><td>${r.base}</td><td>${r.rows}</td><td>${r.cols}</td><td>${r.colors}</td><td><b>${r.total}</b></td></tr>`; }).join('');
+  $('#btnAgain').hidden = net.role !== 'host';
+  $('#dlgEnd').showModal();
+}
+function backToLobby() {
+  if (net.role !== 'host' || !G) return;
+  const ps = G.players.filter(p => p.ai || p.online).map(({ key, pid, name, ai, online }) => ({ key, pid, name, ai, online }));
+  G = { phase: 'lobby', code: net.code, variant: G.variant || 'std', players: ps.sort((a, b) => (b.key === myKey) - (a.key === myKey)), log: [] };
+  wake();
+}
+$('#btnAgain').onclick = () => { $('#dlgEnd').close(); backToLobby(); };
+$('#btnEndLeave').onclick = () => leave();
+$('#btnEndLook').onclick = () => $('#dlgEnd').close();
+$('#dlgEnd').addEventListener('cancel', e => e.preventDefault());
+
+// ====== 訊息、確認、設定 ======
+const toastQ = []; let toastBusy = false;
+function toast(text, ms = 2400) { if (!text) return; toastQ.push([text, ms]); if (toastQ.length > 6) toastQ.shift(); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const it = toastQ.shift(); if (!it) { toastBusy = false; return; }
+  toastBusy = true;
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = it[0];
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); setTimeout(nextToast, 200); }, 220); }, it[1]);
+}
+function ask(title, text, no, yes) {
+  return new Promise(res => {
+    const d = $('#dlgAsk');
+    $('#askTitle').textContent = title; $('#askText').textContent = text; $('#askNo').textContent = no; $('#askYes').textContent = yes;
+    $('#askNo').onclick = () => { d.close(); res(false); };
+    $('#askYes').onclick = () => { d.close(); res(true); };
+    d.oncancel = () => res(false);
+    d.showModal(); $('#askNo').focus();
+  });
+}
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+document.querySelectorAll('dialog:not(#dlgChat):not(#dlgEnd):not(#dlgAsk)').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+async function leave() {
+  if (!await ask('離開房間', net.role === 'host' ? '你是房主，離開後房間就會關閉，其他人也沒辦法繼續。' : '離開後可以用同一個名字重新加入。', '留下來', '離開房間')) return;
+  $('#dlgEnd').close(); $('#dlgSet').close();
+  if (net.role === 'host') try { localStorage.removeItem('brick-host'); } catch {}
+  netReset(); history.replaceState(null, '', location.pathname + location.search);
+  showScreen('home'); homeMsg('', false); paintInvite();
+}
+function drainBorder(d, sec) {
+  d.querySelector('.drain')?.remove();
+  const w = d.offsetWidth, h = d.offsetHeight;
+  d.insertAdjacentHTML('beforeend', `<svg class="drain" viewBox="0 0 ${w} ${h}" style="--t:${sec}s" aria-hidden="true"><rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="13" pathLength="100"/></svg>`);
+}
+let setTimer = 0;
+function armSettings() { const d = $('#dlgSet'); drainBorder(d, 2.5); clearTimeout(setTimer); setTimer = setTimeout(() => d.open && d.close(), 2500); }
+$('#btnSet').onclick = () => { $('#btnEndGame').hidden = net.role !== 'host' || !V || V.phase === 'lobby'; $('#setBuild').textContent = 'build ' + BUILD; $('#dlgSet').showModal(); armSettings(); };
+$('#dlgSet').addEventListener('close', () => { clearTimeout(setTimer); $('#dlgSet').querySelector('.drain')?.remove(); });
+$('#btnLeave').onclick = () => { $('#dlgSet').close(); leave(); };
+$('#btnEndGame').onclick = async () => { $('#dlgSet').close(); if (await ask('結束遊戲', '要結束這局，大家回到房間嗎？', '繼續玩', '結束遊戲')) backToLobby(); };
+function openConn() {
+  const host = net.role === 'host', on = host ? [...net.conns.values()].filter(c => c.open).length : (net.host?.open ? 1 : 0);
+  $('#connBody').innerHTML = `<p>房間代碼：<b>${esc(net.code || '')}</b></p><p>你的角色：${host ? '房主（你的瀏覽器負責整局遊戲，請保持網頁開著）' : '加入的玩家'}</p><p>${host ? `目前有 ${on} 位玩家連線中` : on ? '跟房主連線正常' : '跟房主的連線中斷了'}</p><p class="mute">連線方式：瀏覽器直接互連（PeerJS）。如果斷線，重新整理後用同一個名字加入就能接手。</p>`;
+  $('#dlgConn').showModal();
+}
+$('#btnConn').onclick = () => { $('#dlgSet').close(); openConn(); };
+$('#btnLobbyConn').onclick = openConn;
+$('#btnLobbyLeave').onclick = leave;
+$('#btnRules').onclick = $('#btnLobbyRules').onclick = $('#btnRulesHome').onclick = () => $('#dlgRules').showModal();
+$('#btnCopyCode').onclick = () => copyText(net.code, '已複製房間代碼');
+$('#qrBox').onclick = () => copyText(inviteLink(), '已複製邀請連結');
+async function copyText(text, ok) { try { await navigator.clipboard.writeText(text); toast(ok); } catch { prompt('複製這段文字：', text); } }
+function drawQR(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  catch { $('#qrBox').textContent = '點這裡複製連結'; }
+}
+
+// 提示音效
+let soundOn = store.get('sound') !== '0', audioCtx = null;
+function chime() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ac = audioCtx, t0 = ac.currentTime + .02;
+    [[784, 0], [1175, .16]].forEach(([f, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(.22, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + d + .45);
+      o.connect(g).connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + .5);
+    });
+  } catch {}
+}
+addEventListener('pointerdown', () => { if (soundOn && !audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }, { once: true, capture: true });
+function paintSound() { $('#btnSound').setAttribute('aria-pressed', String(soundOn)); $('#soundLbl').textContent = '提示音效：' + (soundOn ? '開' : '關'); }
+$('#btnSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn ? '1' : '0'); paintSound(); if (soundOn) chime(); armSettings(); };
+paintSound();
+
+// ====== 聊天與彈幕 ======
+const chat = { list: [], unread: 0, lanes: [], fly: store.get('danmaku') !== '0', nextAt: 0 };
+const cleanChat = t => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+function chatAdd(m, fly = true) {
+  const msg = { name: cleanName(m?.name) || '玩家', pid: String(m?.pid || '').slice(0, 8), text: cleanChat(m?.text) };
+  if (!msg.text) return;
+  chat.list.push(msg); if (chat.list.length > 100) chat.list.shift();
+  if (fly && !$('#dlgChat').open) chat.unread++;
+  renderChat();
+  if (fly) danmaku(msg);
+}
+function renderChat() {
+  document.querySelectorAll('.chatBtn .dot').forEach(d => { d.hidden = !chat.unread; d.textContent = chat.unread > 9 ? '9+' : chat.unread; });
+  if (!$('#dlgChat').open) return;
+  const mine = V?.players?.[V.you]?.pid;
+  $('#chatList').innerHTML = chat.list.length ? chat.list.map(m => `<li><span class="lav" style="background:${colorOf(m.pid || m.name)}">${esc(firstChar(m.name))}</span><div><b>${esc(m.name)}${m.pid && m.pid === mine ? ' <span class="tag me">你</span>' : ''}</b><p>${esc(m.text)}</p></div></li>`).join('') : '<li class="empty">還沒有人說話</li>';
+  $('#chatList').scrollTop = $('#chatList').scrollHeight;
+}
+function danmaku(m) {
+  if (!chat.fly) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return toast(`${m.name}：${m.text}`);
+  const box = $('#danmaku'), small = innerWidth <= 600, H = small ? 30 : 34, rows = Math.max(1, Math.floor(box.clientHeight / H)), now = Date.now();
+  let lane = 0; for (let i = 0; i < rows; i++) if ((chat.lanes[i] || 0) < (chat.lanes[lane] || 0)) lane = i;
+  const el = document.createElement('span'); el.style.top = lane * H + 'px';
+  el.innerHTML = `<i style="color:${colorOf(m.pid || m.name)};filter:brightness(1.5)">${esc(m.name)}</i>${esc(m.text)}`;
+  box.appendChild(el);
+  const speed = small ? 90 : 160, far = innerWidth + el.offsetWidth + 40;
+  chat.lanes[lane] = Math.max(now, chat.lanes[lane] || 0) + (el.offsetWidth + 60) / speed * 1000;
+  el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-far}px)` }], { duration: far / speed * 1000, easing: 'linear' }).onfinish = () => el.remove();
+}
+function sendChat(text) {
+  text = cleanChat(text); if (!text || !net.role) return;
+  if (net.role === 'host') { const now = Date.now(); const wait = Math.max(0, chat.nextAt - now); chat.nextAt = now + wait + 300; setTimeout(() => hostChat(G.players.findIndex(p => p.key === myKey), text), wait); return; }
+  const wait = Math.max(0, chat.nextAt - Date.now()); chat.nextAt = Date.now() + wait + 650;
+  setTimeout(() => net.host?.open && net.host.send({ type: 'chat', text }), wait);
+}
+function hostChat(s, text) {
+  const p = G?.players[s]; if (!p) return;
+  const m = { name: p.name, pid: p.pid, text: cleanChat(text) }; if (!m.text) return;
+  chatAdd(m);
+  for (const c of net.conns.values()) if (c.open) try { c.send({ type: 'chat', m }); } catch {}
+  saveHost();
+}
+function chatReset() { chat.list = []; chat.unread = 0; chat.lanes = []; $('#dlgChat').close(); $('#danmaku').innerHTML = ''; renderChat(); }
+function openChat() {
+  const d = $('#dlgChat'); if (d.open) return d.close();
+  chat.unread = 0; d.show(); renderChat(); if (innerWidth > 600) $('#chatInput').focus();
+}
+document.querySelectorAll('.chatBtn').forEach(b => b.onclick = openChat);
+$('#btnCloseChat').onclick = () => $('#dlgChat').close();
+$('#dlgChat').addEventListener('close', renderChat);
+$('#dlgChat').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('#dlgChat').close(); } });
+$('#chatForm').onsubmit = e => { e.preventDefault(); const i = $('#chatInput'); sendChat(i.value); i.value = ''; i.focus(); };
+$('#chatDanmaku').checked = chat.fly;
+$('#chatDanmaku').onchange = e => { chat.fly = e.target.checked; store.set('danmaku', chat.fly ? '1' : '0'); if (!chat.fly) $('#danmaku').innerHTML = ''; };
+
+// ====== 首頁 ======
+$('#myName').value = store.get('name') || ['磚匠', '泥瓦', '石灰', '窯火', '紅瓦'][Math.floor(Math.random() * 5)] + Math.floor(Math.random() * 90 + 10);
+$('#myName').onchange = saveName;
+$('#heroTiles').innerHTML = [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4].map(c => (r + c) % 3 === 0 || r === 2 ? tile(STD(r, c)) : `<span class="wc h c${STD(r, c)}" style="width:42px;height:42px;font-size:20px">${BRICK[STD(r, c)].g}</span>`).join('')).join('');
+$('#buildTag').textContent = 'build ' + BUILD;
+$('#changeList').innerHTML = CHANGELOG.map(([d, t]) => `<li><span class="mute">${d}</span><b>${esc(t)}</b></li>`).join('');
+$('#btnChanges').onclick = () => $('#dlgChanges').showModal();
+$('#btnHost').onclick = () => hostRoom(null);
+$('#btnJoin').onclick = () => joinRoom($('#joinCode').value);
+$('#joinCode').oninput = () => { const v = $('#joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v !== $('#joinCode').value) $('#joinCode').value = v; };
+$('#joinCode').onkeydown = e => { if (e.key === 'Enter') joinRoom($('#joinCode').value); };
+const linkCode = () => (location.hash.slice(1).toUpperCase().match(/^[A-Z0-9]{4}$/) || [])[0];
+function paintInvite() {
+  const c = linkCode(), b = $('#btnInvited');
+  b.hidden = !c; if (c) { b.textContent = `加入房間 ${c}`; b.onclick = () => joinRoom(c); }
+  $('#btnHost').classList.toggle('primary', !c);
+}
+// 房主重新整理：同一個分頁回到自己開的房間
+(() => {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('brick-host') || 'null'); } catch {}
+  const c = linkCode();
+  if (saved && c && saved.code === c && saved.key === myKey && saved.G && Date.now() - (saved.at || 0) < 6 * 3600e3) { hostRoom(saved); return; }
+  showScreen('home'); paintInvite();
+  if (c && sessionStorage.getItem('brick-joined') === c) joinRoom(c); // 加入的人重新整理也直接回去
+})();
+addEventListener('pagehide', () => { try { if (net.role === 'client' && net.joined) sessionStorage.setItem('brick-joined', net.code); else sessionStorage.removeItem('brick-joined'); } catch {} });
+if (TEST) window.__brick = { get G() { return G; }, get V() { return V; }, send, botAct, botMove, actor, startGame, backToLobby, doAct, me: () => G.players.findIndex(p => p.key === myKey) };
+</script>
+</body>
+</html>
