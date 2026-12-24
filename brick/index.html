@@ -129,9 +129,11 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap
 .lrow.pick{outline:2px solid var(--gold);outline-offset:2px;cursor:pointer}.lrow.pick:hover .slot{background:#3d3a28}
 .wall{grid-template-columns:repeat(5,var(--t))}
 .wc{width:var(--t);height:var(--t);border-radius:calc(var(--t) * .16);display:grid;place-items:center;font-weight:900;font-size:calc(var(--t) * .48);background:#26282d;box-shadow:inset 0 0 0 1px #4a4d55;padding:0;min-height:0;border:0;color:#fff}
-.wc.h{opacity:.28}.wc.h.c2,.wc.h.c3{color:#333}
+.wc.h{opacity:.55;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35);color:rgba(255,255,255,.75)}.wc.h.c2,.wc.h.c3{color:rgba(0,0,0,.55)}
+.wc.h.c4{box-shadow:inset 0 0 0 2px #8a8aa0;opacity:.75}
+.wc.h.tgt{opacity:.9;outline:2px dashed var(--gold);outline-offset:1px}
 .wc.h.c0{background:var(--c0)}.wc.h.c1{background:var(--c1)}.wc.h.c2{background:var(--c2)}.wc.h.c3{background:var(--c3)}.wc.h.c4{background:var(--c4)}
-.wc .t{--t:inherit;width:var(--t);height:var(--t)}
+.wc .t{--t:inherit;width:var(--t);height:var(--t);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 1.5px rgba(255,255,255,.9),0 2px 5px rgba(0,0,0,.6);z-index:1}
 .wc.pick{outline:2px solid var(--gold);outline-offset:1px;cursor:pointer;opacity:1;background:#4a4528}
 .wc.new .t{animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
@@ -306,8 +308,9 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap
 <script type="module">
 import qrcode from '../tripo/vendor/qrcode.js';
 
-const BUILD = '2026.12.24-a';
+const BUILD = '2026.12.24-b';
 const CHANGELOG = [
+  ['2026-12-24', '標準牆的印色更清楚，選好磚時會標出它會砌到牆上哪一格'],
   ['2026-12-24', '砌磚坊上線：2–4 人線上砌磚，有電腦玩家、空白牆進階規則、聊天和彈幕'],
 ];
 const TEST = new URLSearchParams(location.search).has('fast');
@@ -850,7 +853,7 @@ function boardHTML(v, s, big) {
   const wall = p.wall.map((row, r) => row.map((c, col) => {
     if (c != null) return `<span class="wc${fresh.has(r + ',' + col) ? ' new' : ''}">${tile(c)}</span>`;
     if (tileWait && tileWait.row === r && tileWait.choices.includes(col)) return `<button type="button" class="wc pick" data-col="${col}" aria-label="砌在第 ${col + 1} 格">${BRICK[tileWait.c].g}</button>`;
-    if (v.variant === 'std') { const k = STD(r, col); return `<span class="wc h c${k}">${BRICK[k].g}</span>`; }
+    if (v.variant === 'std') { const k = STD(r, col), tgt = sel && k === sel.c && lines.includes(r); return `<span class="wc h c${k}${tgt ? ' tgt' : ''}">${BRICK[k].g}</span>`; }
     return '<span class="wc"></span>';
   }).join('')).join('');
   const fl = Array.from({ length: 7 }, (_, i) => `<span class="fs"><span class="slot">${p.floor[i] != null ? tile(p.floor[i]) : ''}</span>${FLOOR[i]}</span>`).join('');
