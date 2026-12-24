@@ -149,6 +149,20 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap
 .rolecard{display:flex;gap:14px;align-items:center;background:#2a2f45;border-radius:12px;padding:12px}
 .rolecard .rn{font-size:24px;font-weight:900}
 .notes{margin:12px 0 0;padding-left:20px;display:grid;gap:4px}
+/* 夜晚主持畫面：閉眼時整個畫面變暗 */
+#stage{position:fixed;inset:0;z-index:65;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 30%,#232845 0,#0c0e18 70%);color:#dfe3ff;animation:stIn .5s ease}
+#stage[hidden]{display:none}
+#stage.open{background:radial-gradient(circle at 50% 30%,#2e355c 0,#141729 70%)}
+#stage.day{background:radial-gradient(circle at 50% 30%,#4a4f73 0,#1d2030 75%)}
+#stage .eye{width:84px;height:84px;color:#aab3ff;opacity:.9}
+#stage .st{font-size:clamp(24px,6vw,38px);font-weight:900;line-height:1.3;max-width:640px}
+#stage .sub{color:#aeb4d6;font-size:16px;max-width:520px;line-height:1.5}
+#stage .saw{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}
+#stage .saw span{display:flex;align-items:center;gap:8px;background:#2a2f4d;border-radius:999px;padding:6px 14px 6px 6px;font-weight:700;box-shadow:inset 0 0 0 2px var(--gold)}
+#stage .bar{width:min(320px,70vw);height:4px;border-radius:4px;background:#2a2f4d;overflow:hidden;margin-top:10px}
+#stage .bar i{display:block;height:100%;background:#aab3ff;transform-origin:left;animation:stBar linear forwards}
+#stage .cards{display:flex;gap:8px;justify-content:center}
+@keyframes stIn{from{opacity:0}to{opacity:1}}@keyframes stBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 /* 聊天：右下角的聊天方塊＋從右往左飄的彈幕 */
 #dlgChat{position:fixed;inset:auto 12px calc(var(--dockH,230px) + 10px) auto;margin:0;width:min(360px,calc(100vw - 24px));max-height:min(55vh,440px);padding:0;display:none;flex-direction:column;border:1px solid var(--line);z-index:60}
 #dlgChat[open]{display:flex}
@@ -254,7 +268,7 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap
   <div><dt>兩個陣營</dt><dd><b style="color:var(--lightC)">守花陣營</b>：月花守護者、園丁長、園丁。<b style="color:#ff7a7e">剪花陣營</b>：雙剪、大剪、影剪。每個人只知道自己的身分。</dd></div>
   <div><dt>手牌</dt><dd>每人 3 張：1 張<b>枯葉</b>、1 張<b>花苞</b>，再加上身分牌。月花守護者的身分牌是唯一的<b>月花</b>；園丁長和園丁的是<b>花苞</b>；剪花陣營的是<b>剪刀</b>。枯葉是沒有作用的墊檔牌，拿來混淆別人。</dd></div>
   <div><dt>技能</dt><dd>每人還有 1 枚蓋著的技能（1–12 號），只有自己看得到。拿到起始權的那一回合會翻開，而且一定要執行。</dd></div>
-  <div><dt>夜晚</dt><dd>月花守護者、園丁長、雙剪、大剪會「睜眼」，看到彼此是誰，但不知道對方的身分。接著雙剪把枯葉換成一把剪刀，所以雙剪有兩把剪刀。影剪什麼都看不到。</dd></div>
+  <div><dt>夜晚</dt><dd>大家先看自己的身分，接著由主持人（畫面和語音）帶流程：天黑請閉眼 → 月花守護者、園丁長、雙剪、大剪睜眼，看到彼此是誰，但不知道對方的身分 → 閉眼 → 雙剪睜眼，把枯葉換成第二把剪刀 → 閉眼 → 天亮。影剪和園丁全程閉眼。每一段的時間對每個人都一樣。</dd></div>
   <div><dt>每回合（最多 8 回合）</dt><dd>① 起始權玩家翻開技能並執行。② 從他開始順時針，每人決定要不要把 1 張手牌面朝下打出（可以不出）。③ 所有打出的牌洗混後公開：枯葉移除；<b>沒有剪刀</b>時，花苞進月光花壇、月花進月花台；<b>有剪刀</b>時，花苞進枯萎堆，若月花也在裡面，剪花陣營立刻獲勝。④ 起始權玩家把起始權交給一位還沒用過技能的人。</dd></div>
   <div><dt>勝利條件</dt><dd><b style="color:var(--lightC)">守花陣營</b>：月光花壇的花苞達到門檻，而且月花已經在月花台上。<b style="color:#ff7a7e">剪花陣營</b>：剪下月花，或枯萎堆的花苞達到門檻。8 回合結束時，只要還有守花陣營的人手上留著月花或花苞，剪花陣營獲勝；否則守花陣營獲勝。</dd></div>
   <div><dt>人數配置</dt><dd><table><tr><th>人數</th><th>守花</th><th>剪花</th><th>花壇門檻</th><th>枯萎門檻</th></tr>
@@ -271,7 +285,7 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap
  <h2>設定</h2>
  <div class="opts">
   <button id="btnConn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/></svg>連線資訊</button>
-  <button id="btnSound" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLbl">提示音效：開</span></button>
+  <button id="btnSound" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLbl">音效和夜晚語音：開</span></button>
   <button id="btnEndGame"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/></svg>結束遊戲，回到房間</button>
   <button class="danger" id="btnLeave"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/></svg>離開房間</button>
  </div>
@@ -290,14 +304,16 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap
  <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="60" placeholder="說點什麼…" aria-label="聊天訊息" enterkeyhint="send"><button type="submit" class="primary">送出</button></form>
  <label id="chatOpts"><input type="checkbox" id="chatDanmaku"> 顯示彈幕（訊息從右邊飄到左邊）</label>
 </dialog>
+<div id="stage" hidden aria-live="assertive"></div>
 <div id="danmaku" aria-hidden="true"></div>
 
 <script src="../tripo/vendor/peerjs.min.js"></script>
 <script type="module">
 import qrcode from '../tripo/vendor/qrcode.js';
 
-const BUILD = '2026.12.24-a';
+const BUILD = '2026.12.24-b';
 const CHANGELOG = [
+  ['2026-12-24', '夜晚改成主持人帶的閉眼、睜眼流程，有畫面和語音'],
   ['2026-12-24', '月夜花園上線：5–10 人線上陣營推理，內建聊天和彈幕'],
 ];
 const TEST = new URLSearchParams(location.search).has('fast');
@@ -333,6 +349,17 @@ const CARD = { flower: '月花', bud: '花苞', blade: '剪刀', leaf: '枯葉' 
 const SETUP = { 5: [3, 2], 6: [4, 2], 7: [4, 3], 8: [5, 3], 9: [6, 3], 10: [6, 4] };
 const DARK = { 2: ['twin', 'shadow'], 3: ['twin', 'big', 'shadow'], 4: ['twin', 'big', 'shadow', 'shadow'] };
 const EYES = ['guard', 'head', 'twin', 'big'];
+// 夜晚的主持流程：[步驟, 主持人說的話, 秒數]
+const NIGHT = [
+  ['close', '天黑了，請大家閉眼', 4],
+  ['eyes', '月花守護者、園丁長、雙剪、大剪，請睜眼，看看彼此是誰', 10],
+  ['shut1', '請閉眼', 3.5],
+  ['twin', '雙剪請睜眼，把枯葉換成剪刀', 7],
+  ['shut2', '雙剪請閉眼', 3.5],
+  ['dawn', '天亮了，請大家睜眼', 3],
+];
+const NIGHT_TEST = +new URLSearchParams(location.search).get('nightms') || 120;
+const nightDur = k => TEST ? NIGHT_TEST : NIGHT[k][2] * 1000;
 const SKILL = {
   1: '指定一位玩家，他這回合一定要出牌',
   2: '這回合出的牌不洗混，直接照座位公開',
@@ -394,18 +421,12 @@ function startGame() {
     players: seats.map((p, i) => ({ key: p.key, pid: p.pid, name: p.name, ai: p.ai, online: p.online, role: roles[i], hand: [mk('leaf'), mk('bud'), mk(ROLE[roles[i]].card)], token: tokens[i], used: false, notes: [] })),
     starter: Math.floor(Math.random() * n), ready: {}, log: [], reveal: null, winner: null, why: '',
   };
-  // 夜晚：睜眼的人互相看到彼此，但不知道身分；雙剪把枯葉換成剪刀
-  const eyes = G.players.map((p, i) => EYES.includes(p.role) ? i : -1).filter(i => i >= 0);
-  for (const s of eyes) note(s, `夜晚睜眼的人：${eyes.filter(x => x !== s).map(x => P(x).name).join('、')}（裡面有守花人也有剪花人）`);
-  G.players.forEach((p, i) => {
-    if (p.role === 'twin') { const j = p.hand.findIndex(c => c.k === 'leaf'); p.hand[j] = mk('blade'); note(i, '你把枯葉換成了第二把剪刀'); }
-    if (p.role === 'shadow') note(i, '夜晚你什麼都沒看到');
-    if (p.role === 'gardener') note(i, '夜晚你閉著眼睛，不知道誰睜了眼');
-    note(i, `你的技能是 ${p.token} 號：${SKILL[p.token]}`);
-  });
+  // 夜晚先看身分，大家都看好之後才依序閉眼、睜眼（nightStep）
+  G.nstep = -1;
+  G.players.forEach((p, i) => note(i, `你的技能是 ${p.token} 號：${SKILL[p.token]}`));
   log(`抽籤決定座位：${G.players.map(p => p.name).join(' → ')}`);
   log(`${n} 人局：守花 ${L} 人、剪花 ${D} 人。月光花壇要 ${G.sacTh} 朵花苞，枯萎堆 ${G.killTh} 朵剪花陣營就獲勝`);
-  log('夜晚降臨，睜眼的人互相確認…', true);
+  log('夜晚降臨，先看看自己的身分', true);
   wake();
 }
 
@@ -554,7 +575,8 @@ function actor() {
 function doAct(s, a) {
   if (!G || !a || typeof a !== 'object') return;
   const p = P(s); if (!p) return;
-  if (a.t === 'ready' && G.phase === 'night') { G.ready[s] = true; return checkNight(); }
+  if (a.t === 'ready' && G.phase === 'night' && (G.nstep ?? -1) < 0) { G.ready[s] = true; return checkNight(); }
+  if (a.t === 'nightSwap' && G.phase === 'night' && NIGHT[G.nstep]?.[0] === 'twin' && p.role === 'twin') { twinSwap(s); return wake(); }
   if (actor() !== s) return;
   switch (G.phase) {
     case 'skill': {
@@ -592,8 +614,31 @@ function doAct(s, a) {
 }
 function checkNight() {
   if (G.phase !== 'night') return;
-  if (G.players.every((p, i) => p.ai || !p.online || G.ready[i])) { log('天亮了，遊戲開始', true); return startRound(); }
+  if ((G.nstep ?? -1) >= 0) return wake();
+  if (G.players.every((p, i) => p.ai || !p.online || G.ready[i])) return nightStep(0);
   wake();
+}
+// 閉眼、睜眼：每一段在每個人畫面上的時間都一樣，才不會從等待時間猜出身分
+function nightStep(k) {
+  G.nstep = k; G.nAt = Date.now();
+  const st = NIGHT[k];
+  if (!st) { G.players.forEach((p, i) => p.role === 'twin' && twinSwap(i)); G.nstep = null; log('天亮了，遊戲開始', true); return startRound(); }
+  if (st[0] === 'eyes') {
+    const eyes = G.players.map((p, i) => EYES.includes(p.role) ? i : -1).filter(i => i >= 0);
+    for (const s of eyes) note(s, `夜晚睜眼的人：${eyes.filter(x => x !== s).map(x => P(x).name).join('、')}（裡面有守花人也有剪花人）`);
+    G.players.forEach((p, i) => {
+      if (p.role === 'shadow') note(i, '夜晚你閉著眼睛，什麼都沒看到');
+      if (p.role === 'gardener') note(i, '夜晚你閉著眼睛，不知道誰睜了眼');
+    });
+  }
+  if (k >= 4) G.players.forEach((p, i) => p.role === 'twin' && twinSwap(i)); // 雙剪沒按的話自動換
+  log(st[1]);
+  wake();
+}
+function twinSwap(i) {
+  const p = P(i); if (p.swapped) return;
+  const j = p.hand.findIndex(c => c.k === 'leaf'); if (j < 0) return;
+  p.hand[j] = mk('blade'); p.swapped = true; note(i, '你把枯葉換成了第二把剪刀');
 }
 
 // ====== 電腦玩家 ======
@@ -624,7 +669,12 @@ function schedule() {
   clearTimeout(aiTimer);
   if (!G || G.phase === 'lobby' || G.phase === 'over') return;
   if (G.phase === 'reveal') { aiTimer = setTimeout(afterReveal, REVEAL_MS); return; }
-  if (G.phase === 'night') { aiTimer = setTimeout(() => { G.players.forEach((_, i) => G.ready[i] = true); checkNight(); }, TEST ? 300 : 90000); return; }
+  if (G.phase === 'night') {
+    const k = G.nstep ?? -1;
+    if (k < 0) aiTimer = setTimeout(() => { G.players.forEach((_, i) => G.ready[i] = true); checkNight(); }, TEST ? 300 : 90000);
+    else aiTimer = setTimeout(() => G.phase === 'night' && G.nstep === k && nightStep(k + 1), Math.max(0, nightDur(k) - (Date.now() - (G.nAt || 0))));
+    return;
+  }
   const s = actor(); if (s == null) return;
   const p = P(s);
   if (p.ai) aiTimer = setTimeout(() => actor() === s && botAct(s), AI_MS);
@@ -647,6 +697,7 @@ function viewFor(s) {
       status: playing ? (i in (G.decided || {}) ? (G.decided[i] ? 'played' : 'passed') : (G.turn === i ? 'thinking' : 'waiting')) : null,
       role: over ? p.role : null, ready: !!G.ready[i],
     })),
+    night: G.phase === 'night' ? nightView(s) : null,
     me: { role: me.role, hand: me.hand, token: me.token, used: me.used, notes: me.notes, played: G.played?.[s] || null, ready: !!G.ready[s] },
   };
   if (actor() === s) {
@@ -659,6 +710,13 @@ function viewFor(s) {
   return v;
 }
 
+function nightView(s) {
+  const k = G.nstep ?? -1, step = k < 0 ? 'look' : NIGHT[k][0], me = P(s);
+  const n = { step, k, left: k < 0 ? 0 : Math.max(0, nightDur(k) - (Date.now() - (G.nAt || 0))), dur: k < 0 ? 0 : nightDur(k) };
+  if (step === 'eyes' && EYES.includes(me.role)) n.saw = G.players.map((p, i) => i).filter(i => i !== s && EYES.includes(P(i).role));
+  if (step === 'twin' && me.role === 'twin') n.swapped = !!me.swapped;
+  return n;
+}
 // 房主每次狀態改變：存檔、送畫面給每個人、安排電腦
 function wake() {
   if (net.role !== 'host') return;
@@ -827,7 +885,7 @@ function homeMsg(t, bad = true) { $('#homeMsg').textContent = t; $('#homeMsg').s
 let sel = { card: null, seats: [] }, lastKey = '', lastLog = -1, nightShown = false;
 function show(v) {
   const prev = V; V = v;
-  if (v.phase === 'lobby') { nightShown = false; lastLog = -1; $('#dlgEnd').close(); $('#dlgNight').close(); showScreen('lobby'); return renderLobby(); }
+  if (v.phase === 'lobby') { renderStage(v); nightShown = false; lastLog = -1; $('#dlgEnd').close(); $('#dlgNight').close(); showScreen('lobby'); return renderLobby(); }
   showScreen('game');
   // 要做的事變了，就清掉選擇
   const key = [v.phase, v.round, v.actor, v.wait?.t].join('|');
@@ -836,8 +894,11 @@ function show(v) {
   const fresh = lastLog >= 0 ? v.logN - lastLog : 0;
   if (fresh > 0) v.log.slice(-Math.min(fresh, v.log.length)).filter(x => x.imp).slice(-3).forEach(x => toast(x.t));
   lastLog = v.logN;
-  if (v.phase === 'night' && !v.me.ready && !nightShown) { nightShown = true; openNight(); }
-  if (v.phase !== 'night') $('#dlgNight').close();
+  const look = v.phase === 'night' && v.night?.step === 'look';
+  if (!look) nightShown = false;
+  if (look && !v.me.ready && !nightShown) { nightShown = true; openNight(); }
+  if (!look && $('#nightTitle').textContent === '夜晚降臨') $('#dlgNight').close();
+  renderStage(v);
   renderGame();
   if (v.phase === 'over' && !$('#dlgEnd').open) showEnd();
   if (v.phase !== 'over' && $('#dlgEnd').open) $('#dlgEnd').close();
@@ -922,7 +983,7 @@ function renderGame() {
     if (v.phase === 'play' && v.must.includes(i)) tags.push('<span class="tag must">必出</span>');
     if (v.phase === 'play' && v.bind?.includes(i)) tags.push('<span class="tag must">綁定</span>');
     if (v.phase === 'over' && p.role) tags.push(`<span class="tag ${ROLE[p.role].team}">${ROLE[p.role].name}</span>`);
-    const act = v.phase === 'night' ? (p.ready || p.ai ? '已準備' : '看身分中…') : ({ played: '已出牌', passed: '不出', thinking: '思考中…', waiting: '' })[p.status] || '';
+    const act = v.phase === 'night' ? (v.night?.step !== 'look' ? '' : p.ready || p.ai ? '已準備' : '看身分中…') : ({ played: '已出牌', passed: '不出', thinking: '思考中…', waiting: '' })[p.status] || '';
     return `<button type="button" class="seat${v.actor === i ? ' turn' : ''}${can ? ' pick' : ''}${on ? ' sel' : ''}" data-seat="${i}" ${can ? '' : 'tabindex="-1"'} aria-label="${esc(p.name)}">
       <span class="top">${avatar(p.name, p.pid, p.ai)}<span class="nm">${esc(p.name)}</span></span>
       <span class="tags">${tags.join('')}</span>
@@ -955,7 +1016,7 @@ function renderDock() {
     acts = `<button class="primary" data-do="give" ${sel.seats.length === 1 ? '' : 'disabled'}>交給他</button>`;
   } else {
     const a = v.actor != null ? v.players[v.actor].name : '';
-    prompt = v.phase === 'night' ? (me.ready ? '等其他人看完身分…' : '先看看你的身分') :
+    prompt = v.phase === 'night' ? (v.night?.step !== 'look' ? '夜晚中，請閉眼…' : me.ready ? '等其他人看完身分…' : '先看看你的身分') :
       v.phase === 'reveal' ? '公開結果…' : v.phase === 'over' ? `${TEAM[v.winner]}獲勝` :
       v.phase === 'skill' ? `等 ${esc(a)} 發動技能…` : v.phase === 'pass' ? `等 ${esc(a)} 交出起始權…` :
       v.phase === 'swapPick' || v.phase === 'swap' ? `等 ${esc(a)} 換牌…` : `等 ${esc(a)} 出牌…`;
@@ -1003,6 +1064,47 @@ function nightHTML() {
 function openNight() { $('#nightTitle').textContent = '夜晚降臨'; $('#nightBody').innerHTML = nightHTML(); $('#btnReady').textContent = '我看好了'; $('#dlgNight').showModal(); }
 $('#btnReady').onclick = () => { $('#dlgNight').close(); if (V?.phase === 'night' && !V.me.ready) send({ t: 'ready' }); };
 $('#btnIntel').onclick = () => { if (!V?.me) return; $('#nightTitle').textContent = '我的身分與情報'; $('#nightBody').innerHTML = nightHTML(); $('#btnReady').textContent = V.phase === 'night' && !V.me.ready ? '我看好了' : '關閉'; $('#dlgNight').showModal(); };
+
+// 夜晚主持畫面
+const EYE_OPEN = '<svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_SHUT = '<svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3.6 6 10 6 10-6 10-6"/><path d="M5 13.5 3.5 16M9 15.5l-.7 2.7M15 15.5l.7 2.7M19 13.5l1.5 2.5"/></svg>';
+let stageKey = '';
+function speak(t) {
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = .9; speechSynthesis.speak(u); } catch {}
+}
+function renderStage(v) {
+  const n = v.phase === 'night' ? v.night : null, el = $('#stage');
+  if (!n || n.step === 'look') { el.hidden = true; stageKey = ''; return; }
+  const st = NIGHT[n.k], me = v.me, role = ROLE[me.role];
+  const key = n.step + '|' + (n.swapped ?? '');
+  if (key === stageKey) return;
+  const fresh = !stageKey.startsWith(n.step + '|');
+  stageKey = key;
+  if (fresh) { $('#dlgNight').close(); speak(st[1]); }
+  const closed = `<div class="sub">你是「${role.name}」，請繼續閉著眼睛…</div>`;
+  let icon = EYE_SHUT, cls = '', title = st[1], body = '';
+  if (n.step === 'close') { title = '天黑請閉眼'; body = '<div class="sub">所有人閉上眼睛，等主持人叫到你</div>'; }
+  if (n.step === 'eyes') {
+    title = '月花守護者、園丁長、雙剪、大剪<br>請睜眼';
+    if (n.saw) { icon = EYE_OPEN; cls = 'open'; body = `<div class="sub">你睜開眼睛，看到了這些人：</div><div class="saw">${n.saw.map(i => `<span>${avatar(v.players[i].name, v.players[i].pid, v.players[i].ai)}${esc(v.players[i].name)}</span>`).join('')}</div><div class="sub">他們之中有守花人，也有剪花人，不知道誰是誰</div>`; }
+    else body = closed;
+  }
+  if (n.step === 'shut1') { title = '請閉眼'; }
+  if (n.step === 'twin') {
+    title = '雙剪請睜眼';
+    if (n.swapped != null) {
+      icon = EYE_OPEN; cls = 'open';
+      body = n.swapped ? `<div class="cards">${cardHTML('blade', 'small')}${cardHTML('blade', 'small')}</div><div class="sub">換好了，你現在有兩把剪刀</div>`
+        : `<div class="sub">把手上的枯葉換成第二把剪刀（時間到會自動換）</div><button class="primary" id="btnTwin">把枯葉換成剪刀</button>`;
+    } else body = closed;
+  }
+  if (n.step === 'shut2') { title = '雙剪請閉眼'; }
+  if (n.step === 'dawn') { icon = EYE_OPEN; cls = 'day'; title = '天亮了，請大家睜眼'; body = '<div class="sub">遊戲開始</div>'; }
+  el.className = cls; el.hidden = false;
+  el.innerHTML = `${icon}<div class="st">${title}</div>${body}<div class="bar"><i style="animation-duration:${n.left}ms"></i></div>`;
+  const b = $('#btnTwin'); if (b) b.onclick = () => { b.disabled = true; send({ t: 'nightSwap' }); };
+}
 
 // 結束畫面
 function showEnd() {
@@ -1098,7 +1200,7 @@ function chime() {
   } catch {}
 }
 addEventListener('pointerdown', () => { if (soundOn && !audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }, { once: true, capture: true });
-function paintSound() { $('#btnSound').setAttribute('aria-pressed', String(soundOn)); $('#soundLbl').textContent = '提示音效：' + (soundOn ? '開' : '關'); }
+function paintSound() { $('#btnSound').setAttribute('aria-pressed', String(soundOn)); $('#soundLbl').textContent = '音效和夜晚語音：' + (soundOn ? '開' : '關'); }
 $('#btnSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn ? '1' : '0'); paintSound(); if (soundOn) chime(); armSettings(); };
 paintSound();
 
@@ -1184,7 +1286,7 @@ function paintInvite() {
   if (c && sessionStorage.getItem('garden-joined') === c) joinRoom(c); // 加入的人重新整理也直接回去
 })();
 addEventListener('pagehide', () => { try { if (net.role === 'client' && net.joined) sessionStorage.setItem('garden-joined', net.code); else sessionStorage.removeItem('garden-joined'); } catch {} });
-if (TEST) window.__garden = { get G() { return G; }, get V() { return V; }, send, botAct, actor, startGame, backToLobby, doAct, me: () => G.players.findIndex(p => p.key === myKey) };
+if (TEST) window.__garden = { get G() { return G; }, get V() { return V; }, send, botAct, actor, startGame, backToLobby, doAct, nightStep, me: () => G.players.findIndex(p => p.key === myKey) };
 </script>
 </body>
 </html>
